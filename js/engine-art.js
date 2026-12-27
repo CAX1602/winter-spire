@@ -259,16 +259,24 @@
   Art.confirmEndHTML = function (s, which, ctl) {
     ctl = ctl || {};
     var RL = root.RL, m = RL.ENDING_META || {};
+    which = which === 'true' ? 'true' : 'normal';
     var col = m.cubeColor || '#f0f4f8';
     var reqs = RL.endingRequirements ? RL.endingRequirements(s, which) : [];
     var rows = '<div class="end-req-list">' + reqs.map(function (r) {
       return '<div class="end-req-row"><span class="end-req-ic">' + r.html + '</span><span class="end-req-st">' + Art.viconSVG(r.ok ? 'check' : 'cross', 28, r.ok ? '#8ef0a0' : '#eb9b82') + '</span></div>';
     }).join('') + '</div>';
-    var msg = '<div class="end-confirm-msg">' + ((ctl && ctl.msgBad) ? Art.viconSVG('cross', 30, '#eb9b82') : '') + '</div>';
-    var nBtn = '<button class="btn btn-primary end-choice-btn" data-act="confirm_end" data-idx="normal">' + Art.esc(m.normalLabel || '封存') + '</button>';
-    var tBtn = '<button class="btn end-choice-btn" data-act="confirm_end" data-idx="true">' + Art.esc(m.trueLabel || '归一') + '</button>';
-    var head = '<div class="end-confirm-head">' + Art.svgWrap('0 0 200 110', Art.cubeSVG(100, 56, 44, which === 'true' ? col : shade(col, 0.9)), '', 'end-cube-svg') + '</div>';
-    var html = '<div class="end-confirm-wrap">' + head + rows + msg + '<div class="modal-btns end-choice-btns">' + nBtn + tBtn + '<button class="btn" data-close-modal="1">' + Art.esc(m.backLabel || '再看') + '</button></div></div>';
+    var tabs = '<div class="end-mode-tabs">' +
+      '<button class="btn btn-small end-mode-tab' + (which !== 'true' ? ' active' : '') + '" data-act="select_end_mode" data-idx="normal">' + Art.esc(m.normalLabel || '普通') + '</button>' +
+      '<button class="btn btn-small end-mode-tab' + (which === 'true' ? ' active' : '') + '" data-act="select_end_mode" data-idx="true">' + Art.esc(m.trueLabel || '真结局') + '</button></div>';
+    var noteText = which === 'true' ? (m.trueNote || '') : (m.normalNote || '');
+    var note = '<div class="end-confirm-note">' + Art.esc(noteText) + '</div>';
+    var msg = '<div class="end-confirm-msg">' + ((ctl && ctl.msgBad) ? '<span class="end-msg-bad">' + Art.viconSVG('cross', 20, '#eb9b82') + '<span>条件未齐：先完成上面打叉的项目</span></span>' : '') + '</div>';
+    var nOk = RL.ENDING_CHECK ? !!RL.ENDING_CHECK(s, 'normal').ok : true;
+    var tOk = RL.ENDING_CHECK ? !!RL.ENDING_CHECK(s, 'true').ok : false;
+    var nBtn = '<button class="btn end-choice-btn ' + (nOk ? 'btn-primary end-btn-lit' : 'end-btn-dim') + '" data-act="confirm_end" data-idx="normal">' + Art.esc(m.normalLabel || '封存') + '</button>';
+    var tBtn = '<button class="btn end-choice-btn ' + (tOk ? 'btn-primary end-btn-lit' : 'end-btn-dim') + '" data-act="confirm_end" data-idx="true">' + Art.esc(m.trueLabel || '归一') + '</button>';
+    var head = '<div class="end-confirm-head">' + Art.svgWrap('0 0 200 110', Art.cubeSVG(100, 56, 44, which === 'true' ? col : Art.shade(col, 0.9)), '', 'end-cube-svg') + '</div>';
+    var html = '<div class="end-confirm-wrap">' + head + tabs + rows + note + msg + '<div class="modal-btns end-choice-btns">' + nBtn + tBtn + '<button class="btn" data-close-modal="1">' + Art.esc(m.backLabel || '再看') + '</button></div></div>';
     return { title: m.confirmTitle || '四相之门', sub: '', html: html };
   };
   Art.endCardHTML = function (state, which) {

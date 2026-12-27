@@ -36,6 +36,9 @@
     if (typeof s.elapsed !== 'number') s.elapsed = 0;
     if (typeof s.lensOn !== 'boolean') s.lensOn = false;
     if (!s.loot || typeof s.loot !== 'object') s.loot = {};
+    if (s.closeUp && (!RL.ZOOMABLE || !RL.ZOOMABLE[s.closeUp])) s.closeUp = null;
+    if (typeof s.closeUp === 'undefined') s.closeUp = null;
+    s.invCollapsed = !!s.invCollapsed;
     if (RL.EXTRA_NORMALIZE) RL.EXTRA_NORMALIZE(s);
     RL.sweepTools(s);
     return s;
@@ -65,12 +68,29 @@
     state.scene = v.room;
     return v;
   }
+  function isVertInv() { return !!(RL.UI_CFG && RL.UI_CFG.verticalInventory); }
   function renderTurnButtons() {
     var v = viewOf(); if (!v) return;
+    if (state.closeUp) { turnLeftEl.classList.add('hidden'); turnRightEl.classList.add('hidden'); return; }
     turnLeftEl.classList.toggle('hidden', !v.left || !RL.VIEWS[v.left]);
     turnRightEl.classList.toggle('hidden', !v.right || !RL.VIEWS[v.right]);
   }
-  function renderTopbar() { var v = viewOf(); roomName.textContent = v ? v.title : ''; }
+  function compassSVG(v) {
+    var dirs = ['n', 'e', 's', 'w'], pos = { n: [12, 4], e: [20, 12], s: [12, 20], w: [4, 12] };
+    var s = '<svg viewBox="0 0 24 24" width="24" height="24" style="margin-left:10px;vertical-align:middle;display:inline-block">';
+    if (v.roomDot) s += '<circle cx="22" cy="2" r="3.2" fill="' + v.roomDot + '"/>';
+    dirs.forEach(function (d) {
+      var p = pos[d], on = v.dir === d;
+      s += '<rect x="' + (p[0] - 3.2) + '" y="' + (p[1] - 3.2) + '" width="6.4" height="6.4" rx="1.2" fill="' + (on ? '#ffd966' : '#26312b') + '" stroke="' + (on ? '#fff2bc' : '#7d8c80') + '" stroke-width="1.2"/>';
+    });
+    return s + '</svg>';
+  }
+  function renderTopbar() {
+    var v = viewOf();
+    if (state.closeUp && RL.ZOOMABLE && RL.ZOOMABLE[state.closeUp]) { roomName.textContent = RL.ZOOMABLE[state.closeUp].label || (v ? v.title : ''); return; }
+    if (RL.UI_CFG && RL.UI_CFG.compass) roomName.innerHTML = '<span>' + esc(v ? v.title : '') + '</span>' + (v ? compassSVG(v) : '');
+    else roomName.textContent = v ? v.title : '';
+  }
   function renderLens() {
     var perm = RL.LENS_ITEM;
     var hasLens = !!(perm && state && (RL.has(state, perm) || state.flags.lensUnlocked));
@@ -78,15 +98,55 @@
     $('btn-lens').classList.toggle('btn-lens-on', hasLens && !!state.lensOn);
     lensOverlay.classList.toggle('hidden', !(state && state.lensOn && inGame));
   }
-  function renderScene() { viewOf(); stage.innerHTML = Art.scene(state.view, state); }
+  function renderScene() {
+    viewOf();
+    var cuBack = $('cu-back');
+    if (state.closeUp && Art.closeUpScene) { stage.innerHTML = Art.closeUpScene(state, state.closeUp); show(cuBack); }
+    else { stage.innerHTML = Art.scene(state.view, state); hide(cuBack); }
+  }
+  function foldBtnSVG(collapsed) {
+    // 向左箭头为主造型：收拢态左箭头贴近一竖条；展开态左箭头指向栏框、右侧多画一条虚竖条表示多列
+    var bars = collapsed ? '<line x1="46" y1="10" x2="46" y2="42" stroke="#b89a52" stroke-width="2" stroke-dasharray="3 3"/>' : '<line x1="40" y1="10" x2="40" y2="42" stroke="#b89a52" stroke-width="2"/><line x1="48" y1="10" x2="48" y2="42" stroke="#6d5b38" stroke-width="2"/>';
+    return '<svg viewBox="0 0 56 52" xmlns="http://www.w3.org/2000/svg"><path d="M 6 26 L 24 11 L 24 20 L 37 20 L 37 32 L 24 32 L 24 41 Z" fill="#ffe08a" stroke="#1d1407" stroke-width="2.2" stroke-linejoin="round"/>' + bars + '</svg>';
+  }
+  function renderFoldBtn() {
+    var fb = $('inv-fold');
+    if (!fb) return;
+    if (!isVertInv() || !state || !inGame) { fb.classList.add('hidden'); return; }
+    fb.classList.remove('hidden');
+    var perCol = RL.UI_CFG.invPerCol || 6;
+    var hiddenN = state.invCollapsed ? Math.max(0, state.inventory.length - perCol) : 0;
+    fb.innerHTML = foldBtnSVG(!!state.invCollapsed) + (hiddenN > 0 ? '<span class="inv-fold-badge">+' + hiddenN + '</span>' : '');
+    fb.setAttribute('data-collapsed', state.invCollapsed ? '1' : '0');
+  }
   function renderInventory() {
     if (selected && !RL.has(state, selected)) selected = null;
     var html = '';
-    state.inventory.forEach(function (id) {
-      var it = RL.ITEMS[id]; if (!it) return;
-      html += '<div class="inv-slot' + (selected === id ? ' selected' : '') + '" data-item="' + id + '">' + Art.itemIcon(id) + '<span class="inv-label">' + esc(it.short || it.name) + '</span></div>';
-    });
+    if (isVertInv()) {
+      var perCol = RL.UI_CFG.invPerCol || 6, cols = [];
+      for (var i = 0; i < state.inventory.length; i += perCol) cols.push(state.inventory.slice(i, i + perCol));
+      if (state.invCollapsed) {
+        if (state.inventory.length > perCol && cols.length) cols = [cols[0]];
+        else if (state.inventory.length <= perCol) cols = []; // 一列以内时再折一下，把整个条收起来
+      }
+      cols.forEach(function (colItems) {
+        html += '<div class="inv-col">';
+        colItems.forEach(function (id) {
+          var it = RL.ITEMS[id]; if (!it) return;
+          html += '<div class="inv-slot' + (selected === id ? ' selected' : '') + '" data-item="' + id + '">' + Art.itemIcon(id) + '<span class="inv-label">' + esc(it.short || it.name) + '</span></div>';
+        });
+        html += '</div>';
+      });
+      inventoryEl.classList.toggle('inv-empty-box', html === '');
+    } else {
+      inventoryEl.classList.remove('inv-empty-box');
+      state.inventory.forEach(function (id) {
+        var it = RL.ITEMS[id]; if (!it) return;
+        html += '<div class="inv-slot' + (selected === id ? ' selected' : '') + '" data-item="' + id + '">' + Art.itemIcon(id) + '<span class="inv-label">' + esc(it.short || it.name) + '</span></div>';
+      });
+    }
     inventoryEl.innerHTML = html;
+    renderFoldBtn();
     updateInvInfo();
   }
   function updateInvInfo() {
@@ -105,7 +165,7 @@
     renderTurnButtons(); renderTopbar(); renderLens(); renderScene(); renderInventory();
   }
   function turnView(dir) {
-    if (!state || busy || modalCtl || cine || !inGame) return;
+    if (!state || busy || modalCtl || cine || !inGame || state.closeUp) return;
     var v = viewOf(); if (!v) return;
     var target = dir < 0 ? v.left : v.right;
     if (!target || !RL.VIEWS[target]) return;
@@ -184,7 +244,11 @@
           state.scene = e.scene; state.view = (e.view && RL.VIEWS[e.view]) ? e.view : RL.VIEW_DEFAULT[e.scene];
           renderAll(); save();
         }, next);
-      } else if (e.t === 'modal') { flushDialogue(); busy = true; openModal(e.id, e.key, next); }
+      } else if (e.t === 'closeup') {
+        if (e.id && RL.ZOOMABLE && RL.ZOOMABLE[e.id]) { state.closeUp = e.id; cancelCuHold(false); renderAll(); save(); }
+        next();
+      }
+      else if (e.t === 'modal') { flushDialogue(); busy = true; openModal(e.id, e.key, next); }
       else if (e.t === 'ending') {
         busy = false; flushDialogue(); closeModalImmediate(); hide(gameEl);
         if (RL.ON_ENDING) RL.ON_ENDING(state, e.which);
@@ -250,8 +314,12 @@
     modalLayer.classList.remove('hidden');
   }
   function shakeCard() {
+    // 只做红框光晕反馈，绝不位移弹窗、绝不删除 no-anim（避免结束后重播 popIn 缩放）
     var c = modalLayer.querySelector('.modal-card');
-    if (c) { c.classList.remove('no-anim', 'shake'); void c.offsetWidth; c.classList.add('shake'); setTimeout(function () { c.classList.remove('shake'); }, 320); }
+    if (!c) return;
+    c.classList.add('no-anim');
+    c.classList.remove('shake-flash'); void c.offsetWidth; c.classList.add('shake-flash');
+    setTimeout(function () { try { c.classList.remove('shake-flash'); } catch (e) {} }, 320);
   }
 
   // ---------------- 笔记（极简图标版） ----------------
@@ -393,6 +461,7 @@
       modalCtl.msgBad = !!(res.wrong || res.bad);
       if (res.select !== undefined) modalCtl.sel = res.select;
       if (res.extra !== undefined) modalCtl.extra = res.extra;
+      if (res.extra && res.extra.which) modalCtl.which = res.extra.which;
       if (Art.modalHooks && Art.modalHooks[modalCtl.id] && Art.modalHooks[modalCtl.id].onAction) {
         clearModalTimers();
         var keep = modalCtl; refreshModal(); Art.modalHooks[keep.id].onAction(res, state);
@@ -439,12 +508,13 @@
     inGame = true; busy = false; selected = null; modalCtl = null;
     resetTransient(); inGame = true; show(gameEl);
     renderAll(); save();
-    showDialogue([{ who: 'hint', text: '已回到结局前。' }]);
+    var rLines = RL.ON_RETURN_ENDING_LINES ? RL.ON_RETURN_ENDING_LINES(state) : null;
+    showDialogue(rLines || [{ who: 'hint', text: '已回到结局前。' }]);
   }
 
   // ---------------- 开始 / 继续 / 标题 ----------------
   function resetTransient() {
-    selected = null; busy = false; modalCtl = null; hintCache = null; cine = null;
+    selected = null; busy = false; modalCtl = null; hintCache = null; cine = null; cancelCuHold(false);
     sweepNotice = ''; clearTimeout(sweepTimer); clearDlgTimer(); dlg = null; dlgHover = false; clearCineTimer(); clearModalTimers();
     hide(dlgEl);
     if (modalLayer) { modalLayer.classList.add('hidden'); modalLayer.innerHTML = ''; }
@@ -477,11 +547,75 @@
     show(titleScreen);
   }
 
+  // ---------------- 锈湖式特写：长按拉开（进度环+滑动）、柜内点取、↓ 按钮退出 ----------------
+  var cuHold = null, cuSuppressUntil = 0;
+  function removeCuHoldListeners() {
+    window.removeEventListener('mousemove', cuHoldMove);
+    window.removeEventListener('mouseup', cuHoldUp);
+    window.removeEventListener('blur', cuHoldCancel);
+  }
+  function cancelCuHold(resetView) {
+    if (!cuHold) return;
+    clearInterval(cuHold.timer);
+    cuHold = null;
+    removeCuHoldListeners();
+    if (resetView && state && state.closeUp) renderScene();
+  }
+  function cuHoldMove(ev) { if (cuHold) cuHold.lastY = ev.clientY || cuHold.startY; }
+  function cuHoldUp() { cancelCuHold(true); }
+  function cuHoldCancel() { cancelCuHold(true); }
+  function closeUpExit() {
+    if (!state || !state.closeUp) return;
+    cancelCuHold(false);
+    state.closeUp = null; selected = null; cuSuppressUntil = performance.now() + 250;
+    save(); renderAll();
+  }
+  function startCuHold(key, ev) {
+    cancelCuHold(false);
+    if (!state || !state.closeUp) return;
+    var z = RL.ZOOMABLE[state.closeUp];
+    if (!z) return;
+    var pDef = null;
+    for (var i = 0; i < z.parts.length; i++) if (z.parts[i].key === key) pDef = z.parts[i];
+    if (!pDef) return;
+    var holdMs = (RL.UI_CFG && RL.UI_CFG.holdMs) || 650;
+    var face = stage.querySelector('[data-cu-face="' + key + '"]');
+    var ring = stage.querySelector('[data-cu-ring="' + key + '"]');
+    var circ = ring ? parseFloat(ring.getAttribute('stroke-dasharray')) || 210 : 210;
+    var pullDx = pDef.pullDx || 0, pullDy = pDef.pullDy === undefined ? 24 : pDef.pullDy;
+    var cuId = state.closeUp;
+    cuHold = {
+      key: key, startT: performance.now(), startY: ev.clientY || 0, lastY: ev.clientY || 0,
+      timer: setInterval(function () {
+        if (!cuHold || !state || state.closeUp !== cuId) { cancelCuHold(false); return; }
+        var p = Math.max(Math.min(1, (performance.now() - cuHold.startT) / holdMs), Math.min(1, Math.max(0, cuHold.lastY - cuHold.startY) / 64));
+        if (face) face.setAttribute('transform', 'translate(' + (pullDx * p).toFixed(1) + ',' + (pullDy * p).toFixed(1) + ')');
+        if (ring) { ring.setAttribute('opacity', '1'); ring.setAttribute('stroke-dashoffset', (circ * (1 - p)).toFixed(1)); }
+        if (p >= 1) {
+          clearInterval(cuHold.timer);
+          cuHold = null;
+          removeCuHoldListeners();
+          var r = RL.cuOpenPart(state, cuId, key);
+          cuSuppressUntil = performance.now() + 450;
+          save(); renderAll();
+          if (r && r.events && r.events.length) startEvents(r.events);
+        }
+      }, 25)
+    };
+    window.addEventListener('mousemove', cuHoldMove);
+    window.addEventListener('mouseup', cuHoldUp);
+    window.addEventListener('blur', cuHoldCancel);
+  }
+
   // ---------------- 场景与背包交互 ----------------
   function onHotspotClick(id) {
-    if (!state || busy || modalCtl || cine || !inGame) return;
+    if (!state || busy || modalCtl || cine || !inGame || state.closeUp) return;
     var item = selected; if (item && !RL.has(state, item)) item = null;
     flushDialogue();
+    if (!item && RL.UI_CFG && RL.UI_CFG.closeUp && RL.ZOOMABLE && RL.ZOOMABLE[id]) {
+      state.closeUp = id; cancelCuHold(false); save(); renderAll();
+      return;
+    }
     var events = RL.interact(state, id, item);
     selected = null; save(); renderAll();
     startEvents(events);
@@ -503,6 +637,15 @@
     modalLayer = $('modal-layer'); fade = $('fade'); cinema = $('cinema');
     titleScreen = $('title-screen'); gameEl = $('game'); roomName = $('room-name'); lensOverlay = $('lens-overlay');
     turnLeftEl = $('turn-left'); turnRightEl = $('turn-right');
+    if (RL.UI_CFG && RL.UI_CFG.verticalInventory) gameEl.classList.add('ui-vert-inv');
+    var cuBackBtn = $('cu-back'), invFoldBtn = $('inv-fold');
+    if (cuBackBtn) cuBackBtn.innerHTML = '<svg viewBox="0 0 64 48" xmlns="http://www.w3.org/2000/svg"><path d="M 32 42 L 8 18 L 22 18 L 22 4 L 42 4 L 42 18 L 56 18 Z" fill="#ffd966" stroke="#1d1407" stroke-width="3" stroke-linejoin="round"/></svg>';
+    if (cuBackBtn) cuBackBtn.addEventListener('click', function (ev) { ev.stopPropagation(); closeUpExit(); });
+    if (invFoldBtn) invFoldBtn.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      if (!state || !inGame || !isVertInv()) return;
+      state.invCollapsed = !state.invCollapsed; save(); renderInventory();
+    });
 
     turnLeftEl.addEventListener('click', function () { turnView(-1); });
     turnRightEl.addEventListener('click', function () { turnView(1); });
@@ -523,8 +666,43 @@
     dlgEl.addEventListener('mouseleave', function () { dlgHover = false; scheduleDlg(); });
     inventoryEl.addEventListener('click', onInventoryClick);
     stage.addEventListener('click', function (ev) {
+      if (state && state.closeUp && inGame) {
+        if (modalCtl || cine || performance.now() < cuSuppressUntil) return;
+        var itEl = ev.target.closest ? ev.target.closest('[data-cu-item]') : null;
+        if (itEl) {
+          var token = itEl.getAttribute('data-cu-item'), pKey = itEl.getAttribute('data-cu-part'), ci = token.indexOf(':');
+          var r = RL.cuClaim(state, state.closeUp, pKey, token.slice(0, ci), token.slice(ci + 1));
+          selected = null; save(); renderAll();
+          if (r && r.ok) startEvents(r.events || []);
+          return;
+        }
+        var unEl = ev.target.closest ? ev.target.closest('[data-cu-unlock]') : null;
+        if (unEl) {
+          var uitem = selected; if (uitem && !RL.has(state, uitem)) uitem = null;
+          if (!uitem) { showDialogue([{ who: 'hint', text: '先在右侧背包点选钥匙。' }]); return; }
+          var ru = RL.cuUnlockWithItem(state, state.closeUp, uitem);
+          selected = null; save(); renderAll(); startEvents(ru.events || []);
+          return;
+        }
+        return;
+      }
       var g = ev.target.closest ? ev.target.closest('.hs') : null;
       if (g) onHotspotClick(g.getAttribute('data-hs'));
+    });
+    stage.addEventListener('mousedown', function (ev) {
+      if (!state || !state.closeUp || !inGame || modalCtl || cine || busy || ev.button !== 0) return;
+      var t = ev.target.closest ? ev.target.closest('[data-cu-pull]') : null;
+      if (!t) return;
+      var key = t.getAttribute('data-cu-pull');
+      ev.preventDefault();
+      if (RL.cuIsLocked(state, state.closeUp, key)) {
+        var face = t.querySelector('[data-cu-face]') || t;
+        face.classList.remove('cu-rattle'); void face.getBoundingClientRect(); face.classList.add('cu-rattle');
+        setTimeout(function () { try { face.classList.remove('cu-rattle'); } catch (e) {} }, 380);
+        showDialogue([{ who: 'narr', text: '锁着。' }]);
+        return;
+      }
+      startCuHold(key, ev);
     });
     modalLayer.addEventListener('click', onModalClick);
     cinema.addEventListener('click', function (ev) {
@@ -539,7 +717,8 @@
     cinema.addEventListener('mouseleave', function () { cineHover = false; scheduleCine(); });
 
     document.addEventListener('keydown', function (ev) {
-      if (ev.key === 'Escape') { if (modalCtl) { ev.preventDefault(); if (modalCtl.fromPuzzle) closePuzzleHintBack(); else closeModalGeneric(); } return; }
+      if (ev.key === 'Escape') { if (modalCtl) { ev.preventDefault(); if (modalCtl.fromPuzzle) closePuzzleHintBack(); else closeModalGeneric(); } else if (state && state.closeUp && inGame) { ev.preventDefault(); closeUpExit(); } return; }
+      if (ev.key === 'ArrowDown') { if (state && state.closeUp && !modalCtl && inGame) { ev.preventDefault(); closeUpExit(); } return; }
       if (cine && !cinema.classList.contains('hidden')) { if (ev.key === ' ' || ev.key === 'Enter') { ev.preventDefault(); advanceCinema(); } return; }
       if (ev.key === ' ' || ev.key === 'Enter') { if (dlg && !modalCtl) { ev.preventDefault(); advanceDialogue(); } }
       else if (ev.key === 'ArrowLeft') { if (inGame && !modalCtl) { ev.preventDefault(); turnView(-1); } }
@@ -570,7 +749,7 @@
     isBusy: function () { return busy; }, hasModal: function () { return !!modalCtl; }, getModal: function () { return modalCtl; },
     isCinema: function () { return !!cine; }, isInGame: function () { return inGame; }, flushDialogue: flushDialogue, closeModal: closeModalGeneric,
     openModal: function (id, key) { if (state) openModal(id, key || '', null); },
-    getCinema: function () { return cine; }
+    getCinema: function () { return cine; }, isCloseUp: function () { return !!(state && state.closeUp); }, closeUpExit: closeUpExit
   };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

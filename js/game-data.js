@@ -1,12 +1,24 @@
-/* 冬相《白夜塔》静态数据表 */
+/* 冬相《白夜塔》特写版静态配置：塔门冰厅 gate + 熔冰炉窟 forge，共 8 面 */
 (function (root) {
   'use strict';
-  var RL = root.RL;
+  var RL = root.RL = root.RL || {};
   RL.GAME_ID = 'winter-spire';
-  RL.SAVE_KEY = 'quad_save_winter_spire_v1';
+  RL.SAVE_KEY = 'quad_save_winter_spire_v2';
   RL.LENS_ITEM = 'frost_lens';
   RL.START_SCENE = 'gate';
   RL.START_VIEW = 'gate_n';
+  RL.START_ITEMS = [];
+  RL.UI_CFG = { verticalInventory: true, invPerCol: 6, closeUp: true, holdMs: 650, compass: true };
+  RL.DESIGN_TARGET = { minViews: 8, minRooms: 2 };
+
+  RL.SLOT_RECTS = {
+    A: [80, 236, 184, 350],
+    B: [286, 90, 210, 172],
+    C: [286, 290, 210, 296],
+    D: [522, 270, 250, 316],
+    E: [798, 90, 222, 164],
+    F: [798, 278, 222, 308]
+  };
 
   RL.ITEMS = {
     frost_lens: { name: '极星冰镜', short: '冰镜', desc: '灵视显影照出隐形冰纹', back: '守塔人从不照镜子。' },
@@ -25,85 +37,127 @@
     magnet: { name: '马蹄磁石', short: '磁石', desc: '与铜线合成磁钓器' },
     copper_wire: { name: '一卷铜线', short: '铜线', desc: '与马蹄磁石合成磁钓器' },
     mag_fish: { name: '磁钓器', short: '磁钓', desc: '钓出冰窟下的沉物' },
-    oil_flask: { name: '火油瓶', short: '火油', desc: '点燃棱镜窟长明火盆' },
+    oil_flask: { name: '火油瓶', short: '火油', desc: '点燃长明火盆取暖取物' },
     sun_sigil: { name: '日芒铜印', short: '铜印', desc: '嵌进星象室日轮铜盘' },
     star_mirror: { name: '星象铜镜', short: '铜镜', desc: '嵌回棱镜窟主镜铜座' },
-    ice_key: { name: '霜纹铜钥', short: '铜钥', desc: '开启方圣所霜纹冰龛' }
+    ice_key: { name: '霜纹铜钥', short: '铜钥', desc: '开霜纹冰龛挂锁（特写里点锁）' },
+    ember_star: { name: '极夜星髓', short: '星髓', desc: '投进炉窟北墙熔冰炉炼成星火' },
+    star_flame: { name: '白夜星火', short: '星火', desc: '注进四相之门冰芯点亮归一' }
   };
 
   RL.VIEWS = {};
-  RL.VIEW_DEFAULT = {};
-  var roomDefs = [
-    ['gate', '门厅'], ['grav', '旋冰廊'], ['forge', '熔冰坊'],
-    ['observ', '星象室'], ['prism', '棱镜窟'], ['cube', '圣所']
+  RL.VIEW_HS = {};
+  RL.VIEW_DEFAULT = { gate: 'gate_n', forge: 'forge_w' };
+  var roomSpec = [
+    { room: 'gate', name: '塔门冰厅', dot: '#7fd8c8' },
+    { room: 'forge', name: '熔冰炉窟', dot: '#f0a44c' }
   ];
-  roomDefs.forEach(function (rd) {
-    var k = rd[0], nm = rd[1], dirs = ['n', 'e', 's', 'w'], dnm = ['北', '东', '南', '西'];
-    RL.VIEW_DEFAULT[k] = k + '_n';
-    for (var i = 0; i < 4; i++) {
-      var id = k + '_' + dirs[i];
+  var dirCN = { n: '北', e: '东', s: '南', w: '西' };
+  var hsTable = {
+    gate_n: ['ped_sp', 'res_sp', 'ped_su', 'ped_au', 'res_su', 'res_au'],
+    gate_s: ['slot_blue', 'slot_sp', 'slot_su', 'finale_door', 'slot_au', 'cab_grav'],
+    gate_e: ['door_to_forge', 'hs_forge_plaque', 'pz_rul', 'pz_sud', 'hs_frost_window', 'cab_gate'],
+    gate_w: ['grate', 'hs_maze_clue', 'pz_rot', 'star_cab', 'observ_260_plate', 'cab_frost_locker'],
+    forge_w: ['door_to_gate', 'prism_light_clue', 'mirror_socket', 'sun_dial', 'page_3', 'page_4'],
+    forge_n: ['forge_furnace', 'forge_duct', 'pz_mar', 'ice_box', 'forge_note', 'cab_archive'],
+    forge_e: ['ice_hole', 'lens_wall', 'rune_box', 'prism_box', 'prism_rune_clue', 'cab_tools'],
+    forge_s: ['brazier', 'prism_beams', 'pz_pha', 'pz_net', 'prism_sconce', 'cab_shrine']
+  };
+  roomSpec.forEach(function (rs) {
+    var order = ['n', 'e', 's', 'w'];
+    order.forEach(function (d, i) {
+      var id = rs.room + '_' + d;
       RL.VIEWS[id] = {
-        room: k, title: nm + '·' + dnm[i],
-        left: k + '_' + dirs[(i + 3) % 4], right: k + '_' + dirs[(i + 1) % 4]
+        room: rs.room,
+        title: rs.name + ' · ' + dirCN[d],
+        dir: d,
+        roomDot: rs.dot,
+        left: rs.room + '_' + order[(i + 3) % 4],
+        right: rs.room + '_' + order[(i + 1) % 4]
       };
-    }
+      RL.VIEW_HS[id] = hsTable[id].slice();
+    });
   });
 
-  RL.VIEW_HS = {
-    gate_n: ['ped_sp', 'ped_su', 'ped_au', 'door_grav', 'gate_code_plate'],
-    gate_e: ['slot_sp', 'slot_su', 'finale_door', 'slot_au', 'slot_blue'],
-    gate_s: ['res_sp', 'mural_sp', 'res_su', 'door_forge', 'mural_au', 'res_au', 'door_observ', 'mural_su'],
-    gate_w: ['door_cube', 'page_1', 'keeper', 'pz_rul', 'door_prism'],
-    grav_n: ['grav_rune_col', 'grav_maze_clue', 'pz_rot', 'grav_valve', 'grav_door_gate'],
-    grav_e: ['grav_lantern', 'lens_wall', 'rune_box', 'grav_aurora_panel', 'grav_door_forge'],
-    grav_s: ['grav_frost_pipe', 'page_2', 'ice_hole', 'grav_ice_barrel', 'grav_door_cube'],
-    grav_w: ['grav_wall_map', 'grate', 'grav_crate', 'grav_door_observ'],
-    forge_n: ['forge_furnace', 'forge_duct', 'pz_mar', 'forge_note', 'forge_door_gate'],
-    forge_e: ['forge_ice_crack', 'ice_box', 'forge_hammer', 'forge_door_prism'],
-    forge_s: ['forge_barrels', 'forge_vent', 'forge_anvil', 'forge_bellows', 'forge_door_observ'],
-    forge_w: ['forge_cabinet', 'forge_pipes', 'forge_window', 'forge_lamp'],
-    observ_n: ['observ_globe', 'observ_star_dome', 'pz_sud', 'observ_door_gate', 'observ_ring'],
-    observ_e: ['observ_sun_chart', 'sun_dial', 'page_4', 'observ_door_prism'],
-    observ_s: ['observ_telescope', 'observ_orrery', 'observ_lectern', 'observ_jars', 'observ_door_cube'],
-    observ_w: ['observ_stool', 'observ_260_plate', 'star_cab', 'observ_lens_stand'],
-    prism_n: ['prism_curtain_a', 'prism_beams', 'pz_pha', 'prism_door_gate', 'prism_crystal_hang'],
-    prism_e: ['prism_light_clue', 'mirror_socket', 'page_3', 'prism_door_cube'],
-    prism_s: ['prism_sconce', 'brazier', 'prism_stairs', 'prism_door_forge'],
-    prism_w: ['prism_rune_clue', 'prism_box', 'prism_optics', 'prism_hang_prism'],
-    cube_n: ['cube_monolith_l', 'cube_net_clue', 'pz_net', 'cube_door_gate', 'cube_halo'],
-    cube_e: ['cube_blue_pillar', 'cube_260_altar', 'cube_cube_statue', 'cube_door_observ'],
-    cube_s: ['cube_shrine_clue', 'ice_shrine', 'page_5', 'cube_door_prism'],
-    cube_w: ['cube_ring_mural', 'cube_mirror_pool', 'cube_altar_off', 'cube_lantern']
+  function twoDrawers(items0, pages0, items1, pages1) {
+    return [
+      { key: 'd0', kind: 'drawer', rect: [392, 172, 496, 108], pullDy: 20, items: items0 || [], pages: pages0 || [] },
+      { key: 'd1', kind: 'drawer', rect: [392, 342, 496, 108], pullDy: 20, items: items1 || [], pages: pages1 || [] }
+    ];
+  }
+  RL.ZOOMABLE = {
+    cab_gate: {
+      label: '塔门高立柜', color: '#8fb8c9', wall: '#1d4260', box: [356, 108, 568, 400],
+      parts: twoDrawers([], [1], [], [])
+    },
+    cab_grav: {
+      label: '霜晶立柜', color: '#7fa8bd', wall: '#1d4260', box: [356, 108, 568, 400],
+      parts: twoDrawers([], [2], [], [])
+    },
+    cab_frost_locker: {
+      label: '霜冻空铁柜', color: '#5d7f94', wall: '#1d4260', box: [356, 108, 568, 400],
+      parts: twoDrawers([], [], [], [])
+    },
+    cab_archive: {
+      label: '旧档案铁柜', color: '#4f4238', wall: '#33221b', box: [356, 108, 568, 400],
+      parts: twoDrawers([], [], [], [])
+    },
+    cab_tools: {
+      label: '空工具木箱', color: '#6e4c30', wall: '#33221b', box: [356, 108, 568, 400],
+      parts: twoDrawers([], [], [], [])
+    },
+    cab_shrine: {
+      label: '霜纹冰龛柜', color: '#6fa8c8', wall: '#33221b', box: [356, 108, 568, 400],
+      lockFlag: 'iceShrineOpen', itemUnlock: { item: 'ice_key', flag: 'iceShrineOpen' },
+      parts: twoDrawers([], [5], [], [])
+    }
   };
 
   RL.LOOT_PLACE = {
-    ped_sp: '白祭座暗龛', ped_su: '黑祭座暗龛', ped_au: '金祭座暗龛',
-    pz_rul: '霜纹台暗格', pz_rot: '旋冰台暗格', rune_box: '极光符匣内',
-    ice_hole: '冰窟钓筐里', grate: '铁栅坑洞里', pz_mar: '道岔台暗格',
-    ice_box: '解冻铁盒内', pz_sud: '四象台暗格', star_cab: '蓝铜星柜内',
-    pz_pha: '叠片台暗格', brazier: '火盆铜架上', pz_net: '折面台暗格'
+    pz_rul: '冰厅东墙霜纹台', pz_sud: '冰厅东墙四象台', pz_rot: '冰厅西墙旋冰台',
+    pz_mar: '炉窟北墙道岔台', pz_pha: '炉窟南墙叠片台', pz_net: '炉窟南墙折面台',
+    ped_sp: '冰厅北墙白相碑座', ped_su: '冰厅北墙黑相碑座', ped_au: '冰厅北墙金相碑座',
+    star_cab: '冰厅西墙蓝铜星柜', rune_box: '炉窟东墙极光符匣', prism_box: '炉窟东墙折面符匣',
+    grate: '冰厅西墙地面铁栅', ice_box: '炉窟北墙冻铁盒', ice_hole: '炉窟东墙冰窟口',
+    brazier: '炉窟南墙火盆架', finale_door: '冰厅南墙四相门阶', forge_furnace: '炉窟北墙熔冰炉膛'
   };
 
   RL.DLOCKS = {
     w_code_sp: {
       title: '白相锁', len: 3, answer: [4, 1, 7], flag: 'dl_w_code_sp_open',
       revealHs: 'ped_sp', revealItems: ['mem_white'], initDigits: [2, 2, 2],
-      hints: ['白鸦巢壁画的铜牌写着三位数。', '数巢下三组圆点，依次是四、一、七。', '拨到 4、1、7 后点钥匙钮。']
+      hints: [
+        '三位密码刻在塔门冰厅北墙白相碑座的碑顶上。',
+        '看冰厅北墙白羽纹碑座上的大数字，也可点旁边白羽共鸣水晶借春相印章。',
+        '碑上刻的是 4、1、7，拨到 4、1、7 后点钥匙钮。'
+      ]
     },
     w_code_su: {
       title: '黑相锁', len: 3, answer: [6, 8, 2], flag: 'dl_w_code_su_open',
       revealHs: 'ped_su', revealItems: ['mem_black'], initDigits: [3, 3, 3],
-      hints: ['红帷幕皮影壁画下有一组铜牌。', '幕布上的数字是六、八、二。', '拨到 6、8、2 后点钥匙钮。']
+      hints: [
+        '三位密码刻在塔门冰厅北墙黑相碑座的碑顶上。',
+        '看冰厅北墙白相碑座右侧的黑面具纹碑座，或点上方紫黑共鸣水晶借夏相印章。',
+        '碑上刻的是 6、8、2，拨到 6、8、2 后点钥匙钮。'
+      ]
     },
     w_code_au: {
       title: '金相锁', len: 3, answer: [9, 3, 5], flag: 'dl_w_code_au_open',
       revealHs: 'ped_au', revealItems: ['mem_gold'], initDigits: [5, 5, 5],
-      hints: ['石拱铜钟壁画下刻着秋相密符。', '铜钟下的数字是九、三、五。', '拨到 9、3、5 后点钥匙钮。']
+      hints: [
+        '三位密码刻在塔门冰厅北墙金相碑座的碑顶上。',
+        '看冰厅北墙金铜钟纹碑座上的大数字，或点金钟共鸣水晶借秋相印章。',
+        '碑上刻的是 9、3、5，拨到 9、3、5 后点钥匙钮。'
+      ]
     },
     w_code_bl: {
       title: '蓝相锁', len: 3, answer: [2, 6, 0], flag: 'dl_w_code_bl_open',
       revealHs: 'star_cab', revealItems: ['star_silver'], initDigits: [8, 8, 8],
-      hints: ['蓝相密符刻在方圣所与门厅铜牌上。', '三组点阵对应二、六与空环零。', '拨到 2、6、0 后点钥匙钮。']
+      hints: [
+        '三位密码写在塔门冰厅西墙的大铜牌上。',
+        '看冰厅西墙蓝铜星柜右侧的 260 大铜牌，点开铜牌也能细看。',
+        '冰厅西墙铜牌上是 2、6、0，拨到 2、6、0 后点钥匙钮。'
+      ]
     }
   };
 
@@ -112,13 +166,21 @@
       title: '极光符锁', symbols: ['sun', 'moon', 'wave', 'star', 'diamond'],
       answer: ['star', 'wave', 'moon'], initVals: ['sun', 'sun', 'sun'],
       flag: 'sl_aur_open', revealHs: 'rune_box', revealItems: ['magnet'],
-      hints: ['符匣上方的冰壁要借灵视才看得清。', '开极星冰镜灵视，看冰壁三枚符文。', '依次拨星芒、波浪、弯月。']
+      hints: [
+        '炉窟东墙极光符匣左侧那面冰壁，要开极星冰镜灵视才显符文',
+        '开灵视看冰壁三枚发光符文从左到右',
+        '依次拨星芒、波浪、弯月。'
+      ]
     },
     slock_prism: {
       title: '折面符锁', symbols: ['diamond', 'sun', 'tri', 'moon', 'cross'],
       answer: ['diamond', 'sun', 'tri'], initVals: ['sun', 'sun', 'sun'],
       flag: 'sl_prism_open', revealHs: 'prism_box', revealItems: ['ice_key'],
-      hints: ['符匣上方画着一束白光被棱镜分色。', '从左到右看三束光末端的图形。', '依次拨菱形、日轮、三角。']
+      hints: [
+        '看炉窟东墙符匣上方的分光棱镜图',
+        '图里白光过棱镜后三束光末端是菱形、日轮、三角',
+        '依次拨菱形、日轮、三角。'
+      ]
     }
   };
 
@@ -137,7 +199,7 @@
     var h = s * 0.58;
     return '<polygon points="' + cx + ',' + (cy - h) + ' ' + (cx + s) + ',' + (cy - h * 0.45) + ' ' + cx + ',' + (cy + h * 0.1) + ' ' + (cx - s) + ',' + (cy - h * 0.45) + '" fill="' + col + '" stroke="#101820" stroke-width="2"/>' +
       '<polygon points="' + (cx - s) + ',' + (cy - h * 0.45) + ' ' + cx + ',' + (cy + h * 0.1) + ' ' + cx + ',' + (cy + h * 1.6) + ' ' + (cx - s) + ',' + (cy + h * 1.05) + '" fill="' + col + '" opacity=".72" stroke="#101820" stroke-width="2"/>' +
-      '<polygon points="' + cx + ',' + (cy + h * 0.1) + ' ' + (cx + s) + ',' + (cy - h * 0.45) + ' ' + (cx + s) + ',' + (cy + h * 1.05) + ' ' + cx + ',' + (cy + h * 1.6) + '" fill="' + col + '" opacity=".88" stroke="#101820" stroke-width="2"/>';
+      '<polygon points="' + cx + ',' + (cy + h * 0.1) + ' ' + (cx + s) + ',' + (cy - h * 0.45) + ' ' + (cx + s) + ',' + (cy + h * 1.05) + ' ' + (cx + s) + ',' + (cy + h * 1.6) + '" fill="' + col + '" opacity=".88" stroke="#101820" stroke-width="2"/>';
   }
   function pgWrap(inner) {
     return '<svg viewBox="0 0 340 96" width="320" height="90" xmlns="http://www.w3.org/2000/svg">' +
@@ -163,18 +225,6 @@
     ev.push({ t: 'say', lines: [{ who: 'narr', text: '五页星图合上了。' }] });
   };
 
-  RL.ENDING_META = {
-    gameKey: 'winter', code: '260', cubeColor: '#3b8fe8', cubeName: '蓝方块',
-    confirmTitle: '四相之门', normalLabel: '启门', trueLabel: '归一', backLabel: '再看',
-    normalEndTitle: '白夜独行', trueEndTitle: '四相归湖',
-    normalEndDesc: '蓝方归座，白塔在极光里让出一条路。',
-    trueEndDesc: '四相忆晶齐鸣，倒悬的门终于正了过来。',
-    codeLabel: '冬相密符', codeTip: '四相已齐，请回湖之四相星图。',
-    otherHint: '安放三相忆晶并集齐五页星图可启真结局。',
-    portalURL: 'https://cax1602.github.io/four-phases-lake/',
-    portalLabel: '湖之四相总入口',
-    seriesTag: '湖之四相 · 冬相 白夜塔', returnView: 'gate_e'
-  };
   RL.WHO_NAMES = { keeper: '守塔人' };
   RL.DOCS = {
     note_260: {
@@ -185,7 +235,21 @@
         '<circle cx="62" cy="86" r="4" fill="#1e160c"/><circle cx="76" cy="86" r="4" fill="#1e160c"/>' +
         '<circle cx="128" cy="86" r="4" fill="#1e160c"/><circle cx="140" cy="86" r="4" fill="#1e160c"/><circle cx="152" cy="86" r="4" fill="#1e160c"/><circle cx="164" cy="86" r="4" fill="#1e160c"/><circle cx="176" cy="86" r="4" fill="#1e160c"/><circle cx="188" cy="86" r="4" fill="#1e160c"/>' +
         '<circle cx="238" cy="86" r="5" fill="none" stroke="#1e160c" stroke-width="2.5"/></svg>' +
-        '<p>蓝方块底下的密符：2、6、0。星象室的蓝铜星柜也用这把锁。</p></div>'
+        '<p>蓝方块底下的密符：2、6、0。西墙的蓝铜星柜也用这把锁。</p></div>'
     }
+  };
+
+  RL.ENDING_META = {
+    gameKey: 'winter', code: '260', cubeColor: '#3b8fe8', cubeName: '蓝方块',
+    confirmTitle: '四相之门', normalLabel: '启门', trueLabel: '归一', backLabel: '再看',
+    normalEndTitle: '白夜独行', trueEndTitle: '四相归湖',
+    normalEndDesc: '蓝方归座，白塔让出一条路。点「回到门前」看看门芯里的变化。',
+    trueEndDesc: '四相忆晶齐鸣，倒悬的门终于正了过来。',
+    codeLabel: '冬相密符', codeTip: '四相已齐，请回湖之四相星图。',
+    normalNote: '归一须先「启门」：回来后在门上取星髓，熔炉炼火再注回门芯。',
+    trueNote: '下面条件全部打勾后，「归一」即点亮可开。',
+    otherHint: '归一须先启门一次，点「回到门前」完成启后仪式再来。',
+    portalURL: 'https://cax1602.github.io/four-phases-lake/', portalLabel: '湖之四相总入口',
+    seriesTag: '湖之四相 · 冬相 白夜塔', returnView: 'gate_s'
   };
 })(typeof window !== 'undefined' ? window : globalThis);

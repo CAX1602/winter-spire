@@ -239,7 +239,7 @@
         }
         o += '<g class="pz-tile" data-act="ok"><rect class="pz-bg" x="736" y="228" width="64" height="122" rx="9" fill="#4b331c" stroke="#c99a4b" stroke-width="3.5"/>' + Art.vicon('key', 768, 289, 50) + '</g>';
         var st = pz.bad ? Art.vicon('cross', 230, 22, 28) : Art.vicon('check', 230, 22, 26, '#8a7d60');
-        return Art.svgWrap('0 0 820 414', o, '', 'pz-svg') + Art.iconStatusBar(Art.statusSvg(st));
+        return Art.svgWrap('0 0 820 414', o, '', 'pz-svg') + Art.iconStatusBar(Art.statusSvg(st)) + Art.pzBottomIcons('', false);
       }
     });
   }

@@ -1,202 +1,144 @@
-/* 冬相交互逻辑 A：门厅 gate、旋冰廊 grav、熔冰坊 forge（12 视角） */
+/* 冬相特写版交互 A：塔门冰厅 gate 四面（n/s/e/w）与特写柜统一回退 */
 (function (root) {
   'use strict';
-  var RL = root.RL;
-  RL.HANDLERS = RL.HANDLERS || {};
-  var W = RL._W = RL._W || {};
+  var RL = root.RL = root.RL || {};
+  RL.HANDLERS = {};
+  function say(t) { return RL.evSay(t); }
 
-  W.dispatch = function (table) {
+  function zoomCabFallback(s, id, item) {
+    if (!item) return null;
+    var z = RL.ZOOMABLE && RL.ZOOMABLE[id];
+    if (id === 'cab_shrine' && item === 'ice_key' && z && z.itemUnlock) {
+      var r = RL.cuUnlockWithItem(s, id, 'ice_key');
+      var ev = r.events || [];
+      if (r.ok) ev.push({ t: 'closeup', id: 'cab_shrine' });
+      return ev;
+    }
+    return say('空手点柜子拉近，在特写里拉开。');
+  }
+  RL.zoomCabFallback = zoomCabFallback;
+
+  function pz(key, name) {
     return function (s, id, item) {
-      var h = table[id];
-      return h ? h(s, id, item) : null;
-    };
-  };
-  W.amb = function (line) {
-    return function (s, id, item) { return item ? null : RL.evSay(line); };
-  };
-  W.lensLine = function (normalLine, lensLine) {
-    return function (s, id, item) { return item ? null : RL.evSay(s.lensOn ? lensLine : normalLine); };
-  };
-  W.door = function (scene, line) {
-    return function (s, id, item) {
-      if (item) return null;
-      return RL.evGoto(scene, RL.VIEW_DEFAULT[scene], line ? [line] : null);
-    };
-  };
-  W.pz = function (key, okLine) {
-    return function (s, id, item) {
-      if (item) return null;
+      if (item) return say('机关台用不上这个。');
       if (!s.flags['pzDone_' + key]) return RL.evModal(key);
-      return RL.evSay(okLine || '机关已归位。');
+      return say(name + '已经归位。');
     };
-  };
-  W.dl = function (which, okLine) {
+  }
+  function pedDl(which, flag, okText) {
     return function (s, id, item) {
-      if (item) return null;
-      if (!s.flags[RL.DLOCKS[which].flag]) return RL.evModal('dlock', which);
-      return RL.evSay(okLine || '锁已开。');
+      if (item) return say('碑座锁要拨三位数字，空手点碑座。');
+      if (!s.flags[flag]) return RL.evModal('dlock', which);
+      return say(okText);
     };
-  };
-  W.sl = function (which, okLine) {
+  }
+  function place(itemId, flag, okLine, emptyLine, doneLine) {
     return function (s, id, item) {
-      if (item) return null;
-      if (!s.flags[RL.SLOCKS[which].flag]) return RL.evModal('slock', which);
-      return RL.evSay(okLine || '符锁已开。');
-    };
-  };
-  W.page = function (n, gateFlag, lockedLine) {
-    return function (s, id, item) {
-      if (item) return null;
-      if (s.flags['pg' + n] || RL.hasPage(s, n)) return RL.evSay('这页已收过了。');
-      if (gateFlag && !s.flags[gateFlag]) return RL.evSay(lockedLine || '暗格还封着。');
-      s.flags['pg' + n] = true;
-      var ev = RL.evSay('拾起一页星图残页。');
-      return RL.pushPageNote(s, ev, n);
-    };
-  };
-  W.useOnce = function (itemId, flag, revealItems, okLine, doneLine, hintLine) {
-    return function (s, id, item) {
-      if (item) {
-        if (item !== itemId) return null;
-        if (s.flags[flag]) return RL.evSay('已经用过了。');
-        s.flags[flag] = true;
-        if (revealItems) RL.revealLoot(s, id, revealItems);
-        return RL.evSay(okLine);
-      }
-      return RL.evSay(s.flags[flag] ? doneLine : hintLine);
-    };
-  };
-  W.place = function (itemId, flag, placedLine, emptyLine) {
-    return function (s, id, item) {
-      if (item) {
-        if (item !== itemId) return null;
-        if (s.flags[flag]) return RL.evSay('已经嵌好了。');
+      if (item === itemId) {
+        if (s.flags[flag]) return say(doneLine);
         RL.take(s, itemId);
         s.flags[flag] = true;
-        return RL.evSay(placedLine);
+        return say(okLine);
       }
-      return RL.evSay(s.flags[flag] ? placedLine : emptyLine);
+      if (item) return say('这里嵌不上这件东西。');
+      return say(s.flags[flag] ? doneLine : emptyLine);
     };
-  };
-  W.readMeta = function () {
+  }
+  function useOnce(itemId, flag, revealItems, okLine, doneLine, hintLine, needItemLine) {
+    return function (s, id, item) {
+      if (item === itemId) {
+        if (s.flags[flag]) return say(doneLine);
+        s.flags[flag] = true;
+        if (revealItems) RL.revealLoot(s, id, revealItems);
+        return say(okLine);
+      }
+      if (item) return say(needItemLine || '用不上这个。');
+      return say(s.flags[flag] ? doneLine : hintLine);
+    };
+  }
+  function readMeta() {
     try {
       if (typeof localStorage === 'undefined' || !localStorage.getItem) return {};
       return JSON.parse(localStorage.getItem('lake_four_phases_meta') || '{}') || {};
     } catch (e) { return {}; }
-  };
-  W.res = function (phaseKey, dlockFlag, revealHs, memId, okLine, noneLine) {
+  }
+  function resonance(phaseKey, dlockFlag, pedHs, memId, phaseName, noneLine) {
     return function (s, id, item) {
-      if (item) return null;
-      var m = W.readMeta()[phaseKey];
+      if (item) return say('水晶只回应前相的印章回声。');
+      var m = readMeta()[phaseKey];
       if (m && (m.normal || m.true)) {
+        if (s.flags[dlockFlag]) return say('前相回声已化作忆晶入座。');
         s.flags[dlockFlag] = true;
-        RL.revealLoot(s, revealHs, [memId]);
-        return RL.evSay(okLine);
+        RL.revealLoot(s, pedHs, [memId]);
+        return say(phaseName + '在共鸣，祭座应声开了。');
       }
-      return RL.evSay(noneLine);
+      return say(noneLine);
     };
-  };
-  W.openDoc = function (key) {
-    return function (s, id, item) { return item ? null : RL.evModal('doc', key); };
+  }
+
+  // gate_n：白/黑/金三相碑座（A/C/D）+ 三颗前相同源共鸣水晶（B/E/F）
+  RL.HANDLERS.gate_n = function (s, id, item) {
+    if (id === 'ped_sp') return pedDl('w_code_sp', 'dl_w_code_sp_open', '白相祭座已开。')(s, id, item);
+    if (id === 'ped_su') return pedDl('w_code_su', 'dl_w_code_su_open', '黑相祭座已开。')(s, id, item);
+    if (id === 'ped_au') return pedDl('w_code_au', 'dl_w_code_au_open', '金相祭座已开。')(s, id, item);
+    if (id === 'res_sp') return resonance('spring', 'dl_w_code_sp_open', 'ped_sp', 'mem_white', '春相', '尚无春相回声，可去北墙手拨碑座锁。')(s, id, item);
+    if (id === 'res_su') return resonance('summer', 'dl_w_code_su_open', 'ped_su', 'mem_black', '夏相', '尚无夏相回声，可去北墙手拨碑座锁。')(s, id, item);
+    if (id === 'res_au') return resonance('autumn', 'dl_w_code_au_open', 'ped_au', 'mem_gold', '秋相', '尚无秋相回声，可去北墙手拨碑座锁。')(s, id, item);
+    return null;
   };
 
-  // ---------------- gate 门厅 ----------------
-  RL.HANDLERS.gate_n = W.dispatch({
-    ped_sp: W.dl('w_code_sp', '白相祭座已开启。'),
-    ped_su: W.dl('w_code_su', '黑相祭座已开启。'),
-    ped_au: W.dl('w_code_au', '金相祭座已开启。'),
-    door_grav: W.door('grav', '旋冰廊到了。'),
-    gate_code_plate: W.openDoc('note_260')
-  });
-
-  RL.HANDLERS.gate_e = W.dispatch({
-    slot_sp: W.place('mem_white', 'memPlaced_sp', '白相忆晶亮起。', '凹槽空着。'),
-    slot_su: W.place('mem_black', 'memPlaced_su', '黑相忆晶归槽。', '凹槽空着。'),
-    finale_door: function (s, id, item) {
-      if (item) return null;
+  // gate_s：四相之门终局墙（蓝方主座、三忆晶凹槽、四相之门双扇巨门、霜晶立柜）
+  RL.HANDLERS.gate_s = function (s, id, item) {
+    if (id === 'slot_blue') return place('blue_core', 'bluePlaced', '蓝方块落座，四相门亮了第一圈。', '蓝方主座空着，缺蓝方块核心。', '蓝方主座上的蓝方块亮着。')(s, id, item);
+    if (id === 'slot_sp') return place('mem_white', 'memPlaced_sp', '白相忆晶落进白槽，亮了一圈。', '凹槽空着，缺白相忆晶。', '白相忆晶在槽里发光。')(s, id, item);
+    if (id === 'slot_su') return place('mem_black', 'memPlaced_su', '黑相忆晶落进黑槽。', '凹槽空着，缺黑相忆晶。', '黑相忆晶在柱座里发光。')(s, id, item);
+    if (id === 'slot_au') return place('mem_gold', 'memPlaced_au', '金相忆晶落进金槽。', '凹槽空着，缺金相忆晶。', '金相忆晶在嵌板里发光。')(s, id, item);
+    if (id === 'finale_door') {
+      if (item === 'star_flame') {
+        if (s.flags.doorIgnited) return say('白夜星火已在门芯里燃烧。');
+        RL.take(s, 'star_flame');
+        s.flags.doorIgnited = true;
+        return say('白夜星火注进门芯，倒悬的门纹一点点转正！');
+      }
+      if (item) return say('门芯只认白夜星火，空手点门可启门。');
       return RL.evModal('confirmEnd', 'normal');
-    },
-    slot_au: W.place('mem_gold', 'memPlaced_au', '金相忆晶归槽。', '凹槽空着。'),
-    slot_blue: W.place('blue_core', 'bluePlaced', '蓝方块落座，四相门亮了。', '主座缺一枚蓝方块。')
-  });
+    }
+    if (id === 'cab_grav') return zoomCabFallback(s, id, item);
+    return null;
+  };
 
-  RL.HANDLERS.gate_s = W.dispatch({
-    res_sp: W.res('spring', 'dl_w_code_sp_open', 'ped_sp', 'mem_white', '春相在共鸣。', '尚无春相回声，可拨锁。'),
-    mural_sp: W.lensLine('白鸦巢下刻着 417。', '冰蓝荧光里，417 亮了。'),
-    res_su: W.res('summer', 'dl_w_code_su_open', 'ped_su', 'mem_black', '夏相在共鸣。', '尚无夏相回声，可拨锁。'),
-    door_forge: W.door('forge', '熔冰坊到了。'),
-    mural_au: W.lensLine('铜钟下刻着 935。', '冰蓝荧光里，935 亮了。'),
-    res_au: W.res('autumn', 'dl_w_code_au_open', 'ped_au', 'mem_gold', '秋相在共鸣。', '尚无秋相回声，可拨锁。'),
-    door_observ: W.door('observ', '星象室到了。'),
-    mural_su: W.lensLine('红帷幕下刻着 682。', '冰蓝荧光里，682 亮了。')
-  });
+  // gate_e：通往炉窟的唯一互通门、门牌、霜纹台 wi_rule、四象台 wi_sudoku、冰窗、塔门高立柜
+  RL.HANDLERS.gate_e = function (s, id, item) {
+    if (id === 'door_to_forge') return RL.evGoto('forge', 'forge_w', ['炉火烘脸，暖光扑面。']);
+    if (id === 'hs_forge_plaque') return say('门后是暖橙色的熔冰炉窟。');
+    if (id === 'pz_rul') return pz('wi_rule', '霜纹台')(s, id, item);
+    if (id === 'pz_sud') return pz('wi_sudoku', '四象台')(s, id, item);
+    if (id === 'hs_frost_window') {
+      if (item) return say('冰窗用不上这个。');
+      return say('冰玻璃外极光贴着冰湖流动。');
+    }
+    if (id === 'cab_gate') return zoomCabFallback(s, id, item);
+    return null;
+  };
 
-  RL.HANDLERS.gate_w = W.dispatch({
-    door_cube: W.door('cube', '方体圣所到了。'),
-    page_1: W.page(1, null, ''),
-    keeper: function (s, id, item) {
-      if (item) return null;
-      s.flags.keeperTalk = (s.flags.keeperTalk || 0) + 1;
-      return RL.evLines([{ who: 'keeper', text: s.flags.keeperTalk % 2 ? '三块不够开门，得想起它们。' : '门倒着长，影子也是。' }]);
-    },
-    pz_rul: W.pz('wi_rule', '霜纹台已经解开了。'),
-    door_prism: W.door('prism', '棱镜窟到了。')
-  });
-
-  // ---------------- grav 旋冰廊 ----------------
-  RL.HANDLERS.grav_n = W.dispatch({
-    grav_rune_col: W.amb('柱上刻着：灵视见真纹。'),
-    grav_maze_clue: W.amb('三珠归洞，重力朝下。'),
-    pz_rot: W.pz('wi_rotmaze', '旋冰盘已归位。'),
-    grav_valve: W.amb('铜阀冻在半开处。'),
-    grav_door_gate: W.door('gate', '回门厅。')
-  });
-  RL.HANDLERS.grav_e = W.dispatch({
-    grav_lantern: W.amb('冰灯燃着青白的火。'),
-    lens_wall: W.lensLine('冰面刻痕模糊，灵视下才清。', '灵视显出：星、浪、月。'),
-    rune_box: W.sl('slock_aur', '极光符匣已开。'),
-    grav_aurora_panel: W.amb('极光在冰玻璃后流动。'),
-    grav_door_forge: W.door('forge', '去熔冰坊。')
-  });
-  RL.HANDLERS.grav_s = W.dispatch({
-    grav_frost_pipe: W.amb('融水又冻成了冰。'),
-    page_2: W.page(2, null, ''),
-    ice_hole: W.useOnce('mag_fish', 'fishedUp', ['sun_sigil'], '磁钓器提出日芒铜印！', '冰窟下只剩黑水。', '冰窟深，得用磁钓器。'),
-    grav_ice_barrel: W.amb('桶里冻着半截绳。'),
-    grav_door_cube: W.door('cube', '去方体圣所。')
-  });
-  RL.HANDLERS.grav_w = W.dispatch({
-    grav_wall_map: W.amb('铁栅下卡着金属光。'),
-    grate: W.useOnce('wedge', 'grateOpen', ['brass_frame'], '铁栅撬开，露出黄铜镜框。', '铁栅已经开了。', '铁栅钉死，需要冰楔。'),
-    grav_crate: W.amb('箱面印着旧星图。'),
-    grav_door_observ: W.door('observ', '去星象室。')
-  });
-
-  // ---------------- forge 熔冰坊 ----------------
-  RL.HANDLERS.forge_n = W.dispatch({
-    forge_furnace: W.amb('炉膛冷，厚冰怕火种。'),
-    forge_duct: W.amb('烟道通向棱镜窟。'),
-    pz_mar: W.pz('wi_marble', '道岔机已分拣完。'),
-    forge_note: W.amb('牌上刻着：同色入瓶。'),
-    forge_door_gate: W.door('gate', '回门厅。')
-  });
-  RL.HANDLERS.forge_e = W.dispatch({
-    forge_ice_crack: W.amb('厚冰得用火绒火种。'),
-    ice_box: W.useOnce('ember', 'iceMelted', ['wedge'], '冰壳化了，露出精钢冰楔。', '铁盒已经空了。', '铁盒冻在厚冰里。'),
-    forge_hammer: W.amb('锤柄冻裂了。'),
-    forge_door_prism: W.door('prism', '去棱镜窟。')
-  });
-  RL.HANDLERS.forge_s = W.dispatch({
-    forge_barrels: W.amb('桶里冻着碎冰。'),
-    forge_vent: W.amb('风口挂满冰凌。'),
-    forge_anvil: W.amb('铁砧凝着蓝霜。'),
-    forge_bellows: W.amb('风箱拉杆锈死。'),
-    forge_door_observ: W.door('observ', '去星象室。')
-  });
-  RL.HANDLERS.forge_w = W.dispatch({
-    forge_cabinet: W.amb('抽屉冻住了。'),
-    forge_pipes: W.amb('铜管里结着冰。'),
-    forge_window: W.amb('窗外是倒悬的冰湖。'),
-    forge_lamp: W.amb('灯罩凝着霜花。')
-  });
+  // gate_w：地面铁栅、滚珠提示牌、旋冰台 wi_rotmaze、蓝铜星柜、260 铜牌、全空冰柜
+  RL.HANDLERS.gate_w = function (s, id, item) {
+    if (id === 'grate') return useOnce('wedge', 'grateOpen', ['brass_frame'], '冰楔撬开铁栅，下面卡着一圈黄铜镜框——点 ▼ 收。', '铁栅已经撬开了。', '铁栅钉死，缝里卡着金属光。', '铁栅得用硬楔子撬。')(s, id, item);
+    if (id === 'hs_maze_clue') {
+      if (item) return say('提示牌用不上这个。');
+      return say('三颗珠子顺着斜坡滚进同色的洞，转盘只转直角。');
+    }
+    if (id === 'pz_rot') return pz('wi_rotmaze', '旋冰台')(s, id, item);
+    if (id === 'star_cab') {
+      if (item) return say('蓝铜星柜要拨三位数字，空手点它。');
+      if (!s.flags.dl_w_code_bl_open) return RL.evModal('dlock', 'w_code_bl');
+      return say('蓝铜星柜已开。');
+    }
+    if (id === 'observ_260_plate') {
+      if (item) return say('铜牌上用不上这个。');
+      return RL.evModal('doc', 'note_260');
+    }
+    if (id === 'cab_frost_locker') return zoomCabFallback(s, id, item);
+    return null;
+  };
 })(typeof window !== 'undefined' ? window : globalThis);

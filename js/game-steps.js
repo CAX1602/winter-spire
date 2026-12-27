@@ -1,152 +1,133 @@
-/* 冬相《白夜塔》声明式通关步骤：干净无 meta 环境 100% 可解 */
+/* 冬相《白夜塔》特写版声明式通关：普通结局「启门」→ 回门前 → 封后仪式 → 真结局「归一」 */
 (function (root) {
   'use strict';
   var RL = root.RL;
   var S = [];
   function face(v) { S.push({ op: 'face', view: v }); }
-  function hs(id, item) { var o = { op: 'hs', id: id }; if (item) o.item = item; S.push(o); }
-  function comb(a, b) { S.push({ op: 'comb', a: a, b: b }); }
+  function hs(id, item) { S.push(item ? { op: 'hs', id: id, item: item } : { op: 'hs', id: id }); }
+  function cuE(id) { S.push({ op: 'cuEnter', id: id }); }
+  function pull(key, expectLocked) { S.push(expectLocked ? { op: 'cuPull', key: key, expectLocked: true } : { op: 'cuPull', key: key }); }
+  function take(key, id) { S.push(id !== undefined ? { op: 'cuTake', key: key, id: id } : { op: 'cuTake', key: key }); }
+  function unlock(item) { S.push({ op: 'cuUnlock', item: item }); }
+  function exit() { S.push({ op: 'cuExit' }); }
+  function shot(name) { S.push({ op: 'shot', name: name }); }
+  function dm(which) { S.push({ op: 'dlock', which: which }); }
+  function sm(which) { S.push({ op: 'slock', which: which }); }
+  function cm() { S.push({ op: 'closeModal' }); }
   function solve(id) { S.push({ op: 'solve', id: id }); }
-  function dlock(w) { S.push({ op: 'dlock', which: w }); }
-  function slock(w) { S.push({ op: 'slock', which: w }); }
+  function comb(a, b) { S.push({ op: 'comb', a: a, b: b }); }
   function lens(on) { S.push({ op: 'lens', on: on }); }
-  function check(o) { var c = { op: 'check' }; Object.keys(o).forEach(function (k) { c[k] = o[k]; }); S.push(c); }
-  function saveLoad() { S.push({ op: 'saveLoad' }); }
+  function fold() { S.push({ op: 'invFold' }); }
+  function sv() { S.push({ op: 'saveLoad' }); }
+  function chk(o) {
+    var c = { op: 'check' };
+    Object.keys(o).forEach(function (k) { c[k] = o[k]; });
+    S.push(c);
+  }
 
-  // 1. 门厅：蓝相铜牌文档、残页一、守塔人、wi_rule 机关与火油瓶
-  check({ view: 'gate_n' });
-  hs('gate_code_plate');
-  S.push({ op: 'closeModal' });
-  face('gate_w');
-  hs('page_1');
-  hs('keeper');
-  hs('pz_rul'); solve('wi_rule'); hs('pz_rul');
-  check({ item: 'oil_flask', flag: 'pzDone_wi_rule' });
+  // 1. 起点 gate_n：三颗共鸣水晶无 meta 回退提示 + 三座前相碑座手拨收忆晶
+  hs('res_sp'); hs('res_su'); hs('res_au');
+  hs('ped_sp'); dm('w_code_sp'); hs('ped_sp');
+  hs('ped_su'); dm('w_code_su'); hs('ped_su');
+  hs('ped_au'); dm('w_code_au'); hs('ped_au');
 
-  // 2. 熔冰坊 wi_marble 拿黑燧石 → 棱镜窟 wi_phase 拿干苔火绒 → 合成火种融冰铁盒取冰楔
+  // 2. gate_s：三忆晶归槽 + 霜晶立柜拿残页 2
   face('gate_s');
-  hs('mural_sp');
-  hs('door_forge');
-  hs('pz_mar'); solve('wi_marble'); hs('pz_mar');
-  face('forge_e');
-  hs('forge_door_prism');
-  hs('pz_pha'); solve('wi_phase'); hs('pz_pha');
-  comb('flint', 'tinder');
-  check({ item: 'ember', flag: 'combEmber' });
-  face('prism_s');
-  hs('prism_door_forge');
-  face('forge_e');
-  hs('ice_box', 'ember');
-  check({ flag: 'iceMelted' });
-  hs('ice_box');
-  check({ item: 'wedge' });
+  hs('slot_sp', 'mem_white'); hs('slot_su', 'mem_black'); hs('slot_au', 'mem_gold');
+  cuE('cab_grav'); pull('d0'); take('d0'); exit();
 
-  // 3. 旋冰廊 wi_rotmaze 拿六棱冰晶 → 冰楔撬铁栅取黄铜镜框 → 合成冰镜毛坯
-  face('forge_n');
-  hs('forge_door_gate');
-  hs('door_grav');
-  hs('pz_rot'); solve('wi_rotmaze'); hs('pz_rot');
-  face('grav_w');
-  hs('grate', 'wedge');
-  check({ flag: 'grateOpen' });
-  hs('grate');
-  comb('ice_ore', 'brass_frame');
-  check({ item: 'lens_blank', flag: 'combLensBlank' });
-
-  // 4. 星象室 wi_sudoku 拿铜线 → 蓝铜星柜 dlock 260 拿星银砂 → 合成极星冰镜 → 读档 1
-  hs('grav_door_observ');
-  hs('pz_sud'); solve('wi_sudoku'); hs('pz_sud');
-  face('observ_w');
-  hs('star_cab'); dlock('w_code_bl'); hs('star_cab');
-  comb('lens_blank', 'star_silver');
-  check({ item: 'frost_lens', flag: 'lensUnlocked' });
-  saveLoad();
-  check({ item: 'frost_lens' });
-
-  // 5. 旋冰廊东墙灵视看符文再关灵视 → 极光符锁 slock_aur 拿磁石 → 磁钓器钓冰窟取铜印 + 残页二
-  face('observ_n');
-  hs('observ_door_gate');
-  hs('door_grav');
-  face('grav_e');
-  lens(true);
-  hs('lens_wall');
-  lens(false);
-  hs('rune_box'); slock('slock_aur'); hs('rune_box');
-  comb('magnet', 'copper_wire');
-  check({ item: 'mag_fish' });
-  face('grav_s');
-  hs('ice_hole', 'mag_fish');
-  check({ flag: 'fishedUp' });
-  hs('ice_hole');
-  hs('page_2');
-  check({ pages: 2, item: 'sun_sigil' });
-
-  // 6. 方圣所 wi_net 拿蓝方块核心（六机关齐）→ 棱镜窟火盆点铜镜、归主镜座拿残页三 → 折面符锁取铜钥
-  hs('grav_door_cube');
-  hs('pz_net'); solve('wi_net'); hs('pz_net');
-  check({ flag: 'pzDone_wi_net', item: 'blue_core' });
-  face('cube_s');
-  hs('cube_door_prism');
-  face('prism_s');
-  hs('brazier', 'oil_flask');
-  check({ flag: 'brazierLit' });
-  hs('brazier');
-  face('prism_e');
-  hs('mirror_socket', 'star_mirror');
-  check({ flag: 'mirrorSet' });
-  hs('page_3');
-  face('prism_w');
-  hs('prism_box'); slock('slock_prism'); hs('prism_box');
-  check({ item: 'ice_key' });
-
-  // 7. 冰钥开方圣所冰龛拿残页五 → 铜印开星象室日轮拿残页四（5 页齐）→ 读档 2
-  face('prism_e');
-  hs('prism_door_cube');
-  face('cube_s');
-  hs('ice_shrine', 'ice_key');
-  check({ flag: 'iceShrineOpen' });
-  hs('page_5');
-  face('cube_e');
-  hs('cube_door_observ');
-  face('observ_e');
-  hs('sun_dial', 'sun_sigil');
-  check({ flag: 'sunSealOpen' });
-  hs('page_4');
-  check({ pages: 5, flag: 'allPages' });
-  saveLoad();
-
-  // 8. 门厅北墙手拨 3 个前相 dlock（417 / 682 / 935）并逐一亲手点收忆晶
-  face('observ_n');
-  hs('observ_door_gate');
-  hs('ped_sp'); dlock('w_code_sp'); hs('ped_sp');
-  hs('ped_su'); dlock('w_code_su'); hs('ped_su');
-  hs('ped_au'); dlock('w_code_au'); hs('ped_au');
-  check({ flag: 'dl_w_code_sp_open', item: 'mem_white' });
-  check({ flag: 'dl_w_code_su_open' });
-  check({ flag: 'dl_w_code_au_open' });
-
-  // 9. 门厅东墙安放蓝方块核心与三相忆晶 → 读档 3 → 普通结局
+  // 3. gate_e：门牌、霜纹台火油、四象台铜线、塔门高立柜残页 1
   face('gate_e');
-  hs('slot_blue', 'blue_core');
-  hs('slot_sp', 'mem_white');
-  hs('slot_su', 'mem_black');
-  hs('slot_au', 'mem_gold');
-  check({ flag: 'bluePlaced' });
-  check({ flag: 'memPlaced_sp' });
-  check({ flag: 'memPlaced_su' });
-  saveLoad();
-  check({ flag: 'memPlaced_au', pages: 5 });
-  hs('finale_door');
-  S.push({ op: 'confirmEnd', which: 'normal' });
-  S.push({ op: 'cinemaSkip' });
+  hs('hs_forge_plaque');
+  hs('pz_rul'); solve('wi_rule'); hs('pz_rul');
+  hs('pz_sud'); solve('wi_sudoku'); hs('pz_sud');
+  cuE('cab_gate'); pull('d0'); take('d0'); exit();
 
+  // 4. gate_w：260 铜牌文档、蓝铜星柜星银砂、旋冰台冰晶、全空霜冻铁柜
+  face('gate_w');
+  hs('observ_260_plate'); cm();
+  hs('star_cab'); dm('w_code_bl'); hs('star_cab');
+  hs('pz_rot'); solve('wi_rotmaze'); hs('pz_rot');
+  cuE('cab_frost_locker'); pull('d0'); shot('cu-empty-frost-locker'); exit();
+
+  // 5. 穿门去炉窟解另 3 机关，凑满 7 件道具测折叠与读档 1
+  face('gate_e'); hs('door_to_forge'); // 落 forge_w
+  face('forge_n');
+  hs('pz_mar'); solve('wi_marble'); hs('pz_mar');
+  cuE('cab_archive'); pull('d0'); exit();
+  face('forge_s');
+  hs('pz_pha'); solve('wi_phase'); hs('pz_pha');
+  hs('pz_net'); solve('wi_net'); hs('pz_net');
+  fold(); shot('inv-folded-6plus1'); fold(); sv();
+
+  // 6. 火种融冻铁盒拿冰楔，回冰厅撬栅制极星冰镜、放蓝核
+  comb('flint', 'tinder');
+  face('forge_n');
+  hs('ice_box', 'ember'); chk({ flag: 'iceMelted' }); hs('ice_box');
+  face('forge_w'); hs('door_to_gate'); // 落 gate_e
+  face('gate_w');
+  hs('grate', 'wedge'); hs('grate');
+  comb('ice_ore', 'brass_frame');
+  comb('lens_blank', 'star_silver');
+  chk({ item: 'frost_lens', flag: 'lensUnlocked' });
+  face('gate_s'); hs('slot_blue', 'blue_core');
+
+  // 7. 回炉窟：灵视看冰壁符文开极光符锁、分光图开折面符锁、磁钓日轮、火盆铜镜、空工具箱、冰龛残页 5 与 p3/p4
+  face('gate_e'); hs('door_to_forge'); // 落 forge_w
+  face('forge_e');
+  lens(true); hs('lens_wall'); shot('lens-wall-on'); lens(false); hs('lens_wall');
+  hs('rune_box'); sm('slock_aur'); hs('rune_box');
+  hs('prism_rune_clue');
+  cuE('cab_tools'); pull('d0'); shot('cu-empty-tools'); exit(); // 第 6 只特写柜也进一次（全空木箱）
+  hs('prism_box'); sm('slock_prism'); hs('prism_box');
+  comb('magnet', 'copper_wire');
+  hs('ice_hole', 'mag_fish'); hs('ice_hole');
+  face('forge_s');
+  hs('brazier', 'oil_flask'); hs('brazier');
+  cuE('cab_shrine'); pull('d0', true); shot('cu-locked-shrine'); unlock('ice_key'); pull('d0'); take('d0'); exit();
+  face('forge_w');
+  hs('mirror_socket', 'star_mirror'); hs('page_3');
+  hs('sun_dial', 'sun_sigil'); hs('page_4');
+  hs('prism_light_clue');
+  chk({ pages: 5, flag: 'bluePlaced' }); chk({ flag: 'mirrorSet' }); chk({ flag: 'sunSealOpen' });
+  // 此时包内只剩 frost_lens 1 件（≤6），再测一次折叠收起整条背包并展开、读档 2
+  fold(); fold(); sv();
+
+  // 8. 回四相之门开普通结局：启门亮、归一灰被拦，再走启门
+  hs('door_to_gate'); // 本面 forge_w A，落 gate_e
+  face('gate_s');
+  hs('finale_door');
+  shot('confirm-normal-lit-true-dim');
+  S.push({ op: 'tryEndBlocked', which: 'true' });
+  shot('confirm-true-blocked-list');
+  S.push({ op: 'confirmEnd', which: 'normal' }, { op: 'cinemaSkip' });
   RL.STEPS = S;
-  // 回门前：所有持久 flag 与残页保留，回到 returnView（gate_e）直接开真结局
-  RL.STEPS_TRUE = [
-    { op: 'check', view: 'gate_e', flag: 'bluePlaced', pages: 5 },
-    { op: 'check', flag: 'memPlaced_sp' },
-    { op: 'hs', id: 'finale_door' },
-    { op: 'confirmEnd', which: 'true' },
-    { op: 'cinemaSkip' }
-  ];
+
+  // 回门前（returnView = gate_s，主测试器/浏览器自动先执行 cinemaBack 触发 ON_RETURN_ENDING_GAME）
+  var T = [];
+  function ths(id, item) { T.push(item ? { op: 'hs', id: id, item: item } : { op: 'hs', id: id }); }
+  function tface(v) { T.push({ op: 'face', view: v }); }
+  function tchk(o) { var c = { op: 'check' }; Object.keys(o).forEach(function (k) { c[k] = o[k]; }); T.push(c); }
+  function tshot(name) { T.push({ op: 'shot', name: name }); }
+
+  ths('finale_door'); // 收门上 ▼ 极夜星髓
+  tchk({ item: 'ember_star' });
+  ths('finale_door'); // 空手再点门开面板：光回来不做封后仪式仍开不了归一
+  T.push({ op: 'tryEndBlocked', which: 'true' }, { op: 'closeModal' });
+  tface('gate_e'); ths('door_to_forge'); // 落 forge_w
+  tface('forge_n');
+  ths('forge_furnace', 'ember_star'); // 星髓投进熔冰炉炼星火
+  tchk({ flag: 'starForged' });
+  ths('forge_furnace'); // 收 ▼ 白夜星火
+  tchk({ item: 'star_flame' });
+  tshot('star-flame-forged');
+  tface('forge_w'); ths('door_to_gate'); // 落 gate_e
+  tface('gate_s');
+  ths('finale_door', 'star_flame'); // 星火注进门芯
+  tchk({ flag: 'doorIgnited' });
+  tshot('starfire-door-lit');
+  ths('finale_door'); // 门已转正：归一亮、启门也亮
+  tshot('confirm-true-lit-both');
+  T.push({ op: 'confirmEnd', which: 'true' }, { op: 'cinemaSkip' });
+  RL.STEPS_TRUE = T;
 })(typeof window !== 'undefined' ? window : globalThis);

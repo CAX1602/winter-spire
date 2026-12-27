@@ -25,7 +25,7 @@
       v: 1, game: RL.GAME_ID, scene: RL.START_SCENE || Object.keys(RL.VIEWS)[0].split('.')[0],
       view: RL.START_VIEW || RL.VIEW_DEFAULT[RL.START_SCENE],
       inventory: (RL.START_ITEMS || []).slice(), flags: {}, loot: {}, notes: [], pages: [],
-      hintsUsed: 0, elapsed: 0, lensOn: false, pz: {}
+      hintsUsed: 0, elapsed: 0, lensOn: false, pz: {}, closeUp: null, invCollapsed: false
     };
   };
 
@@ -208,13 +208,14 @@
       var which = idx === 'true' ? 'true' : 'normal';
       if (RL.ENDING_CHECK) {
         var chk = RL.ENDING_CHECK(s, which);
-        if (chk && !chk.ok) return { ok: false, close: false, wrong: true };
+        if (chk && !chk.ok) return { ok: false, close: false, wrong: true, extra: { which: which } };
       }
       var guard = RL.ENDING_GUARD ? RL.ENDING_GUARD(s, which) : null;
-      if (guard) return { ok: false, close: false, wrong: true };
+      if (guard) return { ok: false, close: false, wrong: true, extra: { which: which } };
       RL.sweepTools(s);
       return { ok: true, close: true, events: [{ t: 'ending', which: which }] };
     }
+    if (action === 'select_end_mode') return { ok: true, close: false, extra: { which: idx === 'true' ? 'true' : 'normal' } };
     if (Plib.defs[modalId]) {
       Plib.init(modalId, s);
       var r = Plib.act(modalId, s, action, idx, extra) || { ok: true };
@@ -252,6 +253,30 @@
   };
   RL.getHint = function (s, tier) {
     tier = (tier === 2 || tier === 3) ? tier : 1;
+    if (s.closeUp && RL.ZOOMABLE && RL.ZOOMABLE[s.closeUp]) {
+      var zc = RL.ZOOMABLE[s.closeUp];
+      var locked = zc.lockFlag && !s.flags[zc.lockFlag];
+      var anyOpen = zc.parts.some(function (p) { return s.flags['cuOpen_' + s.closeUp + '_' + p.key]; });
+      var hasContents = RL.cuAllContents ? RL.cuAllContents(s, s.closeUp).length > 0 : false;
+      if (hasContents) {
+        if (tier === 1) return '抽屉里还有东西没拿。';
+        if (tier === 2) return '直接点抽屉里带 ▼ 的物件图标，一个一个收进右侧背包。';
+        return '点特写画面里带金色 ▼ 的物件图标即可入包（纸图标是残页）；拿完点下方 ↓ 向下箭头返回。';
+      }
+      if (locked) {
+        if (tier === 1) return '这柜子锁着，得先开锁。';
+        if (tier === 2) return '在右侧物品栏点钥匙选中它，再点特写上方的挂锁；没钥匙就点 ↓ 回去找。';
+        return '选中对应钥匙后点挂锁（或退出去在房间里用钥匙点柜身），解锁后再长按抽屉拉开。';
+      }
+      if (!anyOpen) {
+        if (tier === 1) return '这是柜子特写，按住面板拉开。';
+        if (tier === 2) return '把鼠标放在抽屉面板或把手上，按住左键别松手约半秒（也可边按住往下拖），看抽屉滑出来。';
+        return '长按抽屉面板约 0.65 秒直到进度环转满，抽屉就完全拉开；点下方 ↓ 向下箭头退出特写。';
+      }
+      if (tier === 1) return '这层已经看完了（可能是空柜）。';
+      if (tier === 2) return '空的柜子不用拿东西，点画面下方正中间的向下箭头 ↓ 回到房间。';
+      return '直接点下方 ↓ 向下箭头退出特写，不会丢任何进度。';
+    }
     var pk = RL.hasAnyPendingLoot(s);
     if (pk) {
       var it = RL.ITEMS[s.loot[pk][0]], place = RL.LOOT_PLACE[pk] || '场景里';
@@ -377,5 +402,109 @@
     }
     s.flags.returnedFromEnding = true;
     if (RL.ON_RETURN_ENDING_GAME) RL.ON_RETURN_ENDING_GAME(s);
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+
+/* ---------------- 锈湖式柜子特写：长按拉开、柜内逐个点取、绝不自动退出 ---------------- */
+(function (root) {
+  var RL = root.RL;
+  RL.ZOOMABLE = RL.ZOOMABLE || {};
+  function zdef(cuId) { return (RL.ZOOMABLE && RL.ZOOMABLE[cuId]) || null; }
+  function partDef(z, key) {
+    if (!z) return null;
+    for (var i = 0; i < z.parts.length; i++) if (z.parts[i].key === key) return z.parts[i];
+    return null;
+  }
+  RL.cuIsOpen = function (s, cuId, key) { return !!(s.flags && s.flags['cuOpen_' + cuId + '_' + key]); };
+  RL.cuIsLocked = function (s, cuId, key) {
+    var z = zdef(cuId), p = partDef(z, key);
+    if (!z || !p) return false;
+    if (p.lockFlag) return !s.flags[p.lockFlag];
+    if (z.lockFlag) return !s.flags[z.lockFlag];
+    return false;
+  };
+  RL.cuPartContents = function (s, cuId, key) {
+    var z = zdef(cuId), out = [];
+    if (!z) return out;
+    if (key === undefined || key === null) {
+      z.parts.forEach(function (pp) { out = out.concat(RL.cuPartContents(s, cuId, pp.key)); });
+      return out;
+    }
+    var p = partDef(z, key);
+    if (!p || !RL.cuIsOpen(s, cuId, key)) return out;
+    (p.items || []).forEach(function (id) {
+      if (s.flags['cuCl_' + cuId + '_' + key + '_' + id]) return;
+      if (!RL.ITEMS[id]) return;
+      // 已经在背包里的不重复显示（防异常重复领）
+      if (RL.has(s, id)) return;
+      out.push({ kind: 'item', id: id, token: 'item:' + id });
+    });
+    (p.pages || []).forEach(function (n) {
+      if (RL.hasPage(s, n)) return;
+      out.push({ kind: 'page', id: n, token: 'page:' + n });
+    });
+    return out;
+  };
+  RL.cuAllContents = function (s, cuId) {
+    var z = zdef(cuId), out = [];
+    if (!z) return out;
+    z.parts.forEach(function (p) { out = out.concat(RL.cuPartContents(s, cuId, p.key)); });
+    return out;
+  };
+  RL.cuOpenPart = function (s, cuId, key) {
+    var z = zdef(cuId), p = partDef(z, key);
+    if (!z || !p) return { ok: false };
+    if (RL.cuIsLocked(s, cuId, key)) return { ok: false, locked: true };
+    if (RL.cuIsOpen(s, cuId, key)) return { ok: true, already: true };
+    s.flags['cuOpen_' + cuId + '_' + key] = true;
+    s.flags.cuEverOpened = true;
+    if (p.flag) s.flags[p.flag] = true;
+    var ev = [];
+    if (typeof p.onOpen === 'function') { var r = p.onOpen(s); if (r) ev = ev.concat(r); }
+    RL.sweepTools(s);
+    return { ok: true, first: true, events: ev };
+  };
+  RL.cuClaim = function (s, cuId, key, kind, id) {
+    var z = zdef(cuId), p = partDef(z, key);
+    if (!z || !p || !RL.cuIsOpen(s, cuId, key)) return { ok: false };
+    if (kind === 'item') {
+      id = id || p.items && p.items[0];
+      if ((p.items || []).indexOf(id) < 0 || s.flags['cuCl_' + cuId + '_' + key + '_' + id] || RL.has(s, id)) return { ok: false };
+      s.flags['cuCl_' + cuId + '_' + key + '_' + id] = true;
+      s.flags['looted_' + cuId + '_' + id] = true;
+      if (RL.COLLECT_FLAGS && RL.COLLECT_FLAGS[id]) s.flags[RL.COLLECT_FLAGS[id]] = true;
+      RL.give(s, id);
+      var ev = RL.evLines([RL.pickupLine(id)]);
+      if (RL.CLAIM_ITEM_HOOKS && RL.CLAIM_ITEM_HOOKS[id]) RL.CLAIM_ITEM_HOOKS[id](s, ev);
+      RL.sweepTools(s);
+      return { ok: true, item: id, events: ev };
+    }
+    if (kind === 'page') {
+      var n = parseInt(id, 10);
+      if ((p.pages || []).indexOf(n) < 0 || RL.hasPage(s, n)) return { ok: false };
+      s.flags['cuCl_' + cuId + '_' + key + '_p' + n] = true;
+      var ev2 = RL.evSay('残页。');
+      RL.pushPageNote(s, ev2, n);
+      RL.sweepTools(s);
+      return { ok: true, page: n, events: ev2 };
+    }
+    return { ok: false };
+  };
+  // 下一个可拿的物品（供测试/提示取第一个未拿的）
+  RL.cuNextContent = function (s, cuId, key) {
+    var list = key ? RL.cuPartContents(s, cuId, key) : RL.cuAllContents(s, cuId);
+    return list.length ? list[0] : null;
+  };
+  RL.cuUnlockWithItem = function (s, cuId, itemId) {
+    var z = zdef(cuId);
+    if (!z || !z.itemUnlock) return { ok: false };
+    if (z.itemUnlock.flag && s.flags[z.itemUnlock.flag]) return { ok: true, already: true, events: RL.evSay('已经开了。') };
+    if (z.itemUnlock.item !== itemId || !RL.has(s, itemId)) return { ok: false, events: RL.evSay('钥匙不对。') };
+    RL.take(s, itemId);
+    if (z.itemUnlock.flag) s.flags[z.itemUnlock.flag] = true;
+    s.flags['cuUnlocked_' + cuId] = true;
+    RL.sweepTools(s);
+    return { ok: true, events: RL.evSay('锁开了。') };
   };
 })(typeof window !== 'undefined' ? window : globalThis);

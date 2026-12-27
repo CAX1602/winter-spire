@@ -1,259 +1,216 @@
-/* 冬相场景美术 R1：gate（4 面）与 grav（4 面），并补充共享场景道具组件 */
+/* 冬相特写版美术 R1：塔门冰厅 gate 四面（极寒冰蓝石墙 + 极光冷光） */
 (function (root) {
   'use strict';
-  var Art = root.Art, G = Art.G, S = G.S;
-  var INK = '#0d1822', BR = '#c99a4b', BL = '#f0cf7c';
+  var Art = root.Art, RL = root.RL, G = Art.G, SP = Art.SP, S = RL.SLOT_RECTS;
+  var INK = '#0b1a26', BR = '#c99a4b';
+  function cxOf(k) { var r = S[k]; return r[0] + r[2] / 2; }
+  function hs(id, inner, slot) { return Art.hs(id, inner, S[slot]); }
 
-  G.motifFor = function (kind, cx, cy) {
-    if (kind === 'flame') return Art.vicon('flame', cx, cy, 32);
-    if (kind === 'tri') return G.symSvg('tri', cx, cy, 0.78);
-    if (kind === 'star') return G.symSvg('star', cx, cy, 0.72);
-    if (kind === 'wave') return G.symSvg('wave', cx, cy, 0.72);
-    if (kind === 'ring') return '<circle cx="' + cx + '" cy="' + cy + '" r="14" fill="none" stroke="#8fd0dc" stroke-width="4"/><circle cx="' + cx + '" cy="' + cy + '" r="5" fill="#e8fbff"/>';
-    return G.miniCubeAt(cx, cy - 4, 11, '#8fd0dc');
-  };
-  G.door = function (id, slotKey, kind, glow) {
-    var r = S[slotKey], cx = r[0] + r[2] / 2;
-    return G.HS(id, G.archDoorAt(slotKey, { glow: glow, motif: G.motifFor(kind, cx, r[1] + 70) }), slotKey);
-  };
-  G.icePillar = function (cx, topY, botY, w) {
-    return '<rect x="' + (cx - w / 2 - 8) + '" y="' + (topY - 14) + '" width="' + (w + 16) + '" height="18" fill="#355a73" stroke="' + INK + '" stroke-width="2.5"/>' +
-      '<rect x="' + (cx - w / 2) + '" y="' + topY + '" width="' + w + '" height="' + (botY - topY) + '" fill="#27485e" stroke="#0d1d2b" stroke-width="3"/>' +
-      '<rect x="' + (cx - w / 2 + 8) + '" y="' + topY + '" width="' + (w * 0.24) + '" height="' + (botY - topY) + '" fill="#4d7d99" opacity=".35"/>' +
-      '<path d="M' + (cx + w * 0.15) + ',' + (topY + 30) + ' L' + (cx + w * 0.05) + ',' + (topY + 90) + ' L' + (cx + w * 0.2) + ',' + (topY + 150) + '" stroke="#8fd0dc" stroke-width="2" fill="none" opacity=".4"/>';
-  };
-  G.altarOb = function (slotKey, id, col, opened, digits) {
-    var r = S[slotKey], cx = r[0] + r[2] / 2, top = r[1] + 6, bot = r[1] + r[3], pw = Math.min(r[2] * 0.82, 152);
-    var spotY = Math.round(r[1] + r[3] * 0.68), o = '';
-    o += '<ellipse cx="' + cx + '" cy="' + bot + '" rx="' + (pw * 0.64) + '" ry="8" fill="#000" opacity=".4"/>';
-    o += '<rect x="' + (cx - pw / 2 - 6) + '" y="' + (bot - 22) + '" width="' + (pw + 12) + '" height="22" fill="#1a3142" stroke="' + INK + '" stroke-width="2.5"/>';
-    o += '<rect x="' + (cx - pw * 0.44) + '" y="' + (bot - 42) + '" width="' + (pw * 0.88) + '" height="20" fill="#2d526b" stroke="' + INK + '" stroke-width="2"/>';
-    o += '<polygon points="' + (cx - pw * 0.32) + ',' + (top + 64) + ' ' + (cx + pw * 0.32) + ',' + (top + 64) + ' ' + (cx + pw * 0.4) + ',' + (bot - 42) + ' ' + (cx - pw * 0.4) + ',' + (bot - 42) + '" fill="#254459" stroke="#0d1d2b" stroke-width="3"/>';
-    o += '<polygon points="' + (cx, top + 64) + ' ' + (cx - pw * 0.32) + ',' + (top + 64) + ' ' + (cx - pw * 0.4) + ',' + (bot - 42) + ' ' + (cx - pw * 0.12) + ',' + (bot - 42) + '" fill="#3f6b88" opacity=".35"/>';
-    o += '<polygon points="' + cx + ',' + top + ' ' + (cx + pw * 0.36) + ',' + (top + 64) + ' ' + (cx - pw * 0.36) + ',' + (top + 64) + '" fill="' + col + '" stroke="' + (col === '#3c364d' ? '#cfe2ee' : INK) + '" stroke-width="2.5"/>';
-    o += '<rect x="' + (cx - 40) + '" y="' + (top + 76) + '" width="80" height="34" rx="4" fill="url(#brassG)" stroke="#3a2812" stroke-width="2"/>';
-    for (var i = 0; i < 3; i++) o += '<rect x="' + (cx - 33 + i * 23) + '" y="' + (top + 82) + '" width="19" height="22" rx="2" fill="#f4e6c4" stroke="#4d3510" stroke-width="1.5"/>' + Art.txt(cx - 23.5 + i * 23, top + 99, String(digits[i]), 15, '#23190c', 'font-weight="bold"');
-    o += G.miniCubeAt(cx, spotY - 62, 11, col);
-    var nw = 82, nh = 84, ny = spotY - nh / 2;
+  // 前相石碑祭座：碑顶大数字+纹章+小铜牌，正面三小方数字窗 + y 428..534 暗龛
+  function pedInner(slot, code, col, numCol, label, motif, opened) {
+    var r = S[slot], cx = r[0] + r[2] / 2, steleTop = r[1] + 6, steleBot = 384, midY = (steleTop + 7 + steleBot - 8) / 2;
+    var o = '<ellipse cx="' + cx + '" cy="582" rx="82" ry="7" fill="#000" opacity=".35"/>';
+    o += '<rect x="' + (cx - 80) + '" y="570" width="160" height="12" fill="#1b3d58" stroke="' + INK + '" stroke-width="2.5"/>';
+    o += '<rect x="' + (cx - 76) + '" y="386" width="152" height="186" fill="#2a526e" stroke="' + INK + '" stroke-width="3"/>';
     if (opened) {
-      o += '<rect x="' + (cx - nw / 2) + '" y="' + ny + '" width="' + nw + '" height="' + nh + '" fill="#07141f" stroke="' + BR + '" stroke-width="3"/>';
-      o += '<polygon points="' + (cx + nw / 2) + ',' + ny + ' ' + (cx + nw / 2 + 22) + ',' + (ny - 8) + ' ' + (cx + nw / 2 + 22) + ',' + (ny + nh + 8) + ' ' + (cx + nw / 2) + ',' + (ny + nh) + '" fill="#355d78" stroke="#0d1d2b" stroke-width="2"/>';
-      o += '<ellipse cx="' + cx + '" cy="' + (ny + nh / 2) + '" rx="32" ry="34" fill="' + col + '" opacity=".16"/>';
+      o += '<rect x="' + (cx - 56) + '" y="428" width="112" height="106" rx="3" fill="#07131e" stroke="' + BR + '" stroke-width="3"/>';
     } else {
-      o += '<rect x="' + (cx - nw / 2) + '" y="' + ny + '" width="' + nw + '" height="' + nh + '" rx="4" fill="#1a3346" stroke="' + BR + '" stroke-width="2.5"/>';
-      o += G.gem(cx, ny + nh / 2, 15, 23, col, '#0d1822');
+      o += '<rect x="' + (cx - 56) + '" y="428" width="112" height="106" rx="3" fill="#1b3b53" stroke="' + col + '" stroke-width="2.5"/>' +
+        '<polygon points="' + cx + ',466 ' + (cx + 14) + ',481 ' + cx + ',496 ' + (cx - 14) + ',481" fill="none" stroke="' + col + '" stroke-width="2" opacity=".6"/>';
     }
-    return G.HS(id, o, slotKey);
-  };
-  G.pageFrame = function (slotKey, id, n, unlocked, taken) {
-    var r = S[slotKey], cx = r[0] + r[2] / 2, cy = r[1] + r[3] / 2, fw = Math.min(r[2] - 28, 178), fh = Math.min(r[3] - 26, n === 2 || n === 1 ? 146 : 186);
-    var o = '<rect x="' + (cx - fw / 2 - 5) + '" y="' + (cy - fh / 2 - 5) + '" width="' + (fw + 10) + '" height="' + (fh + 10) + '" fill="#22384a" stroke="#c99a4b" stroke-width="3"/>';
-    if (taken) {
-      o += '<rect x="' + (cx - fw / 2) + '" y="' + (cy - fh / 2) + '" width="' + fw + '" height="' + fh + '" fill="#162c3d"/>';
-      o += '<rect x="' + (cx - fw * 0.34) + '" y="' + (cy - fh * 0.32) + '" width="' + (fw * 0.68) + '" height="' + (fh * 0.64) + '" fill="#132a3b"/>' +
-        '<g fill="#6e94aa"><circle cx="' + (cx - fw * 0.3) + '" cy="' + (cy - fh * 0.27) + '" r="2.5"/><circle cx="' + (cx + fw * 0.3) + '" cy="' + (cy - fh * 0.27) + '" r="2.5"/><circle cx="' + (cx - fw * 0.3) + '" cy="' + (cy + fh * 0.27) + '" r="2.5"/><circle cx="' + (cx + fw * 0.3) + '" cy="' + (cy + fh * 0.27) + '" r="2.5"/></g>';
-    } else if (!unlocked) {
-      o += '<rect x="' + (cx - fw / 2) + '" y="' + (cy - fh / 2) + '" width="' + fw + '" height="' + fh + '" fill="#1d3547" stroke="#4d768e" stroke-width="2"/>';
-      o += '<rect x="' + (cx - 30) + '" y="' + (cy - 26) + '" width="60" height="52" rx="5" fill="url(#brassG)" stroke="#3a2812" stroke-width="2.5"/><circle cx="' + cx + '" cy="' + cy + '" r="8" fill="#1d3547"/>';
-      o += G.symSvg('star', cx, cy - fh / 2 + 26, 0.5);
+    o += '<rect x="' + (cx - 80) + '" y="386" width="160" height="34" fill="#3b6b8a" opacity=".55"/>';
+    for (var i = 0; i < 3; i++) {
+      var wx = cx - 38 + i * 26;
+      o += '<rect x="' + wx + '" y="392" width="24" height="24" rx="2" fill="#102636" stroke="#8c6b35" stroke-width="2"/>';
+    }
+    o += '<rect x="' + (cx - 70) + '" y="' + steleTop + '" width="140" height="' + (steleBot - steleTop) + '" rx="4" fill="#315e7c" stroke="' + INK + '" stroke-width="3"/>';
+    o += '<rect x="' + (cx - 62) + '" y="' + (steleTop + 7) + '" width="124" height="' + (steleBot - steleTop - 15) + '" fill="none" stroke="' + col + '" stroke-width="2" opacity=".7"/>';
+    o += Art.brassPlate(cx, steleBot - 2, 78, 20, label, 13);
+    var em = '';
+    if (motif === 'feather') {
+      em = '<path d="M0 -13 C10 -7 9 7 0 14 C-9 7 -10 -7 0 -13 Z" fill="#ffffff" stroke="#2b5a70" stroke-width="2"/><line x1="0" y1="-11" x2="0" y2="16" stroke="#4d7d99" stroke-width="1.8"/>';
+    } else if (motif === 'mask') {
+      em = '<ellipse cx="0" cy="0" rx="11" ry="13" fill="#161220" stroke="#c8b8ff" stroke-width="2"/><ellipse cx="-4" cy="-2" rx="2.4" ry="3.4" fill="#e8dcff"/><ellipse cx="4" cy="-2" rx="2.4" ry="3.4" fill="#e8dcff"/>';
     } else {
-      o += '<rect x="' + (cx - fw / 2) + '" y="' + (cy - fh / 2) + '" width="' + fw + '" height="' + fh + '" fill="#dcecf2" stroke="#4d768e" stroke-width="2"/>';
-      o += '<ellipse cx="' + cx + '" cy="' + (cy - 6) + '" rx="' + (fw * 0.36) + '" ry="' + (fh * 0.24) + '" fill="none" stroke="#3b8fe8" stroke-width="1.8"/>';
-      o += '<ellipse cx="' + cx + '" cy="' + (cy - 6) + '" rx="' + (fw * 0.2) + '" ry="' + (fh * 0.34) + '" fill="none" stroke="#6a8ea6" stroke-width="1.2" transform="rotate(28 ' + cx + ' ' + (cy - 6) + ')"/>';
-      o += G.miniCubeAt(cx - fw * 0.28, cy - fh * 0.26, 8, '#eef4f2') + G.miniCubeAt(cx + fw * 0.28, cy - fh * 0.2, 8, '#e6b94c') + G.miniCubeAt(cx, cy - 12, 11, '#3b8fe8');
-      for (var i = 0; i < n; i++) o += '<circle cx="' + (cx - (n - 1) * 8 + i * 16) + '" cy="' + (cy + fh / 2 - 16) + '" r="3.2" fill="#1d3b52"/>';
+      em = '<path d="M-11 9 L-7 -5 A7 8 0 0 1 7 -5 L11 9 Z" fill="#e6b94c" stroke="#3a2812" stroke-width="2"/><circle cx="0" cy="11" r="3" fill="#3a2812"/>';
     }
-    return G.HS(id, o, slotKey);
-  };
-  G.boxProp = function (slotKey, id, opened, accent, symTop) {
-    var r = S[slotKey], cx = r[0] + r[2] / 2, bot = r[1] + r[3], spotY = Math.round(r[1] + r[3] * 0.68), o = '';
-    var bw = Math.min(r[2] - 26, 176), bh = Math.min(132, bot - (spotY - 46) - 12), bx = cx - bw / 2, by = spotY - 46;
-    o += '<ellipse cx="' + cx + '" cy="' + bot + '" rx="' + (bw * 0.62) + '" ry="9" fill="#000" opacity=".38"/>';
-    if (by > r[1] + 20) {
-      o += '<polygon points="' + (bx - 10) + ',' + (by - 14) + ' ' + (bx + bw + 10) + ',' + (by - 14) + ' ' + (bx + bw - 4) + ',' + by + ' ' + bx + ',' + by + '" fill="#355d78" stroke="' + INK + '" stroke-width="2.5"/>';
-    }
-    if (opened) {
-      o += '<polygon points="' + bx + ',' + by + ' ' + (bx + bw) + ',' + by + ' ' + (bx + bw + 16) + ',' + (by - 46) + ' ' + (bx + 16) + ',' + (by - 46) + '" fill="#243f53" stroke="' + INK + '" stroke-width="3"/>';
-    } else {
-      o += '<path d="M' + bx + ',' + by + ' Q' + cx + ',' + (by - 30) + ' ' + (bx + bw) + ',' + by + ' L' + (bx + bw) + ',' + (by + 16) + ' L' + bx + ',' + (by + 16) + ' Z" fill="#35566e" stroke="' + INK + '" stroke-width="3"/>';
-    }
-    o += '<rect x="' + bx + '" y="' + (by + 14) + '" width="' + bw + '" height="' + (bot - by - 22) + '" rx="4" fill="#223d52" stroke="' + INK + '" stroke-width="3"/>';
-    o += '<rect x="' + (cx - 58) + '" y="' + (spotY - 34) + '" width="116" height="68" rx="3" fill="' + (opened ? '#07141f' : '#2c4d63') + '" stroke="' + (opened ? BR : accent) + '" stroke-width="3"/>';
-    if (!opened) {
-      o += symTop || G.symSvg('star', cx, spotY, 0.6);
-      o += '<circle cx="' + cx + '" cy="' + (spotY + 28) + '" r="6" fill="' + BL + '" stroke="#2b1e0e" stroke-width="2"/>';
-    }
-    o += '<rect x="' + (bx - 4) + '" y="' + (bot - 22) + '" width="' + (bw + 8) + '" height="14" fill="#3a2812"/>';
-    return G.HS(id, o, slotKey);
-  };
-  G.crateProp = function (slotKey, id, col) {
-    var r = S[slotKey], cx = r[0] + r[2] / 2, bot = r[1] + r[3] - 8, w = Math.min(r[2] - 30, 132), h = Math.min(130, r[3] * 0.48), x = cx - w / 2, y = bot - h;
-    return G.HS(id, '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="' + (col || '#4b3b2c') + '" stroke="#1c140d" stroke-width="3"/><rect x="' + (x + 8) + '" y="' + (y + 8) + '" width="' + (w - 16) + '" height="' + (h - 16) + '" fill="none" stroke="#2a2016" stroke-width="3"/><path d="M' + x + ',' + y + ' L' + (x + w) + ',' + (y + h) + '" stroke="#2a2016" stroke-width="8"/><rect x="' + (x - 2) + '" y="' + (y - 4) + '" width="' + (w + 4) + '" height="9" fill="#d8eef8" opacity=".8"/>', slotKey);
-  };
-  G.barrelProp = function (slotKey, id) {
-    var r = S[slotKey], cx = r[0] + r[2] / 2, bot = r[1] + r[3] - 8, h = 128, w = 104, y = bot - h;
-    var o = '<path d="M' + (cx - w * 0.42) + ',' + y + ' Q' + (cx - w * 0.62) + ',' + (y + h / 2) + ' ' + (cx - w * 0.42) + ',' + bot + ' L' + (cx + w * 0.42) + ',' + bot + ' Q' + (cx + w * 0.62) + ',' + (y + h / 2) + ' ' + (cx + w * 0.42) + ',' + y + ' Z" fill="#4f4033" stroke="#1c150e" stroke-width="3"/>';
-    o += '<ellipse cx="' + cx + '" cy="' + y + '" rx="' + (w * 0.42) + '" ry="10" fill="#cfe8f2" stroke="#1c150e" stroke-width="2.5"/>';
-    o += '<path d="M' + (cx - w * 0.52) + ',' + (y + 28) + ' Q' + cx + ',' + (y + 36) + ' ' + (cx + w * 0.52) + ',' + (y + 28) + ' M' + (cx - w * 0.52) + ',' + (y + h - 26) + ' Q' + cx + ',' + (y + h - 18) + ' ' + (cx + w * 0.52) + ',' + (y + h - 26) + '" stroke="#232c33" stroke-width="7" fill="none"/>';
-    return G.HS(id, o, slotKey);
-  };
-
-  // ---------------- gate 门厅 ----------------
-  Art.SCENES.gate_n = function (s) {
-    var o = G.shell(101);
-    o += G.auroraWin(396, 96, 128, 158, 11) + G.auroraWin(914, 96, 122, 154, 12);
-    o += G.icePillar(258, 120, 588, 26) + G.icePillar(1022, 120, 588, 22);
-    o += Art.SP.rug(640, 620, 290, 24, '#1c3b52') + G.snow(70, 604, 68) + G.snow(1210, 604, 62);
-    o += G.altarOb('A', 'ped_sp', '#eef4f2', s.flags.dl_w_code_sp_open, [4, 1, 7]);
-    o += G.altarOb('C', 'ped_su', '#3c364d', s.flags.dl_w_code_su_open, [6, 8, 2]);
-    o += G.altarOb('F', 'ped_au', '#e6b94c', s.flags.dl_w_code_au_open, [9, 3, 5]);
-    o += G.door('door_grav', 'G', 'ring', '#6fd8ea');
-    o += G.HS('gate_code_plate', G.codePlate(662, 165, '260', '#3b8fe8', s.lensOn), 'H');
+    o += '<g transform="translate(' + (cx - 40) + ',' + midY + ') scale(0.78)">' + em + '</g>';
+    o += Art.txt(cx + 19, midY + 12, code.join(''), 34, numCol, 'font-weight="bold" letter-spacing="2"');
     return o;
-  };
+  }
 
-  Art.SCENES.gate_e = function (s) {
-    var o = G.shell(102), cx = 662, cy = 338;
-    o += '<circle cx="' + cx + '" cy="' + cy + '" r="244" fill="#0b1d2e" stroke="#2c506b" stroke-width="24"/><circle cx="' + cx + '" cy="' + cy + '" r="256" fill="none" stroke="#c99a4b" stroke-width="4"/>';
-    var arcs = [[-160, -100, '#eef4f2', s.flags.memPlaced_sp], [-80, -20, '#e6b94c', s.flags.memPlaced_au], [20, 80, '#a99ae0', s.flags.memPlaced_su], [100, 160, '#3b8fe8', s.flags.bluePlaced]];
-    arcs.forEach(function (a) {
-      var p0 = a[0] * Math.PI / 180, p1 = a[1] * Math.PI / 180, r = 222;
-      var x0 = cx + Math.cos(p0) * r, y0 = cy + Math.sin(p0) * r, x1 = cx + Math.cos(p1) * r, y1 = cy + Math.sin(p1) * r;
-      o += '<path d="M' + x0.toFixed(1) + ',' + y0.toFixed(1) + ' A' + r + ',' + r + ' 0 0 1 ' + x1.toFixed(1) + ',' + y1.toFixed(1) + '" fill="none" stroke="' + a[2] + '" stroke-width="12" stroke-linecap="round" opacity="' + (a[3] ? 1 : 0.38) + '"/>';
+  // 同源共鸣水晶簇（悬浮发光菱形水晶 + 纹章 + 下方光环）
+  function resInner(slot, col, rim, motif) {
+    var r = S[slot], cx = r[0] + r[2] / 2, cy = r[1] + (r[3] < 200 ? r[3] * 0.4 : 86);
+    var o = '<circle cx="' + cx + '" cy="' + cy + '" r="52" fill="' + col + '" opacity=".2" filter="url(#blur14)"/>';
+    o += G.gem(cx - 30, cy + 12, 12, 20, col, rim) + G.gem(cx + 30, cy + 12, 12, 20, col, rim);
+    o += G.gem(cx, cy, 25, 35, col, rim);
+    var mark = '';
+    if (motif === 'feather') mark = '<path d="M0 -11 C7 -6 6 5 0 10 C-6 5 -7 -6 0 -11 Z" fill="none" stroke="#2b6a88" stroke-width="2"/><line x1="0" y1="-10" x2="0" y2="13" stroke="#2b6a88" stroke-width="1.8"/>';
+    else if (motif === 'mask') mark = '<ellipse cx="0" cy="0" rx="8" ry="10" fill="#1d162e"/><circle cx="-3" cy="-1" r="1.6" fill="#d8c8ff"/><circle cx="3" cy="-1" r="1.6" fill="#d8c8ff"/>';
+    else mark = '<path d="M-7 6 L-4 -4 A4 5 0 0 1 4 -4 L7 6 Z" fill="#7d5320"/><circle cx="0" cy="8" r="2" fill="#7d5320"/>';
+    o += '<g transform="translate(' + cx + ',' + cy + ')">' + mark + '</g>';
+    o += '<ellipse cx="' + cx + '" cy="' + (cy + 50) + '" rx="52" ry="11" fill="none" stroke="' + col + '" stroke-width="2" opacity=".45"/>' +
+      '<ellipse cx="' + cx + '" cy="' + (cy + 50) + '" rx="38" ry="7" fill="none" stroke="' + col + '" stroke-width="3"/>';
+    if (r[3] >= 250) {
+      o += '<polygon points="' + (cx - 22) + ',' + (cy + 66) + ' ' + (cx + 22) + ',' + (cy + 66) + ' ' + cx + ',' + (cy + 104) + '" fill="' + col + '" opacity=".28" stroke="' + rim + '" stroke-width="1.5"/>';
+    }
+    return o;
+  }
+
+  // 蓝方主座（A 落地石座）
+  function bluePedInner(placed) {
+    var cx = 172, o = '<rect x="92" y="552" width="160" height="28" fill="#1b3d58" stroke="' + INK + '" stroke-width="3"/>';
+    o += '<rect x="102" y="360" width="140" height="194" fill="#2a5675" stroke="' + INK + '" stroke-width="3"/><rect x="94" y="344" width="156" height="18" fill="#4d86a8" stroke="' + INK + '" stroke-width="2.5"/>';
+    o += '<rect x="116" y="382" width="112" height="126" rx="4" fill="#0d2233" stroke="#3b8fe8" stroke-width="3"/>';
+    o += placed ? Art.cubeSVG(cx, 444, 44, '#3b8fe8', true) : '<polygon points="172,404 206,424 206,464 172,484 138,464 138,424" fill="#102c44" stroke="#3b8fe8" stroke-width="2.5" stroke-dasharray="6 4"/>';
+    o += G.miniCubeAt(cx, 324, 14, '#3b8fe8') + Art.brassPlate(cx, 518, 58, 24, '蓝', 15);
+    return o;
+  }
+
+  // 白/黑/金忆晶凹槽（B 铜板嵌框、C 柱座、E 嵌板）
+  function memRecessInner(slot, flag, itemCol, rimCol, label, kind) {
+    var r = S[slot], cx = r[0] + r[2] / 2, placed = flag;
+    var o = '', cy = kind === 'C' ? 438 : (kind === 'B' ? 158 : 154);
+    if (kind === 'C') {
+      o += '<rect x="' + (cx - 72) + '" y="568" width="144" height="16" fill="#1b3d58" stroke="' + INK + '" stroke-width="2.5"/>';
+      o += '<rect x="' + (cx - 58) + '" y="368" width="116" height="200" fill="#274c66" stroke="' + INK + '" stroke-width="3"/><rect x="' + (cx - 68) + '" y="350" width="136" height="20" fill="#3f6f90" stroke="' + INK + '" stroke-width="2.5"/>';
+      o += '<rect x="' + (cx - 44) + '" y="382" width="88" height="114" rx="4" fill="#0f2233" stroke="' + rimCol + '" stroke-width="2.5"/>';
+      if (placed) o += '<circle cx="' + cx + '" cy="' + cy + '" r="38" fill="' + itemCol + '" opacity=".35" filter="url(#blur6)"/>';
+      o += G.gem(cx, cy, 20, 29, placed ? itemCol : '#0c1c2b', rimCol);
+      o += G.gem(cx, 326, 10, 14, '#3c364d', rimCol) + Art.brassPlate(cx, 514, 56, 24, label, 15);
+      return o;
+    }
+    o += '<rect x="' + (cx - 82) + '" y="102" width="164" height="140" rx="6" fill="url(#brassG)" stroke="#3a2812" stroke-width="3"/>';
+    o += '<rect x="' + (cx - 68) + '" y="114" width="136" height="88" rx="3" fill="' + (kind === 'B' ? '#1d3346' : '#2a2214') + '" stroke="#6e5228" stroke-width="2"/>';
+    if (placed) o += '<circle cx="' + cx + '" cy="' + cy + '" r="36" fill="' + itemCol + '" opacity=".4" filter="url(#blur6)"/>';
+    o += G.gem(cx, cy, 19, 27, placed ? itemCol : (kind === 'B' ? '#10283a' : '#3a2c14'), rimCol);
+    o += Art.brassPlate(cx, kind === 'B' ? 212 : 206, 56, 24, label, 15);
+    return o;
+  }
+
+  // 四相之门双扇巨门（D 槽，门前供阶 y≈505 供封后星髓 ▼）
+  function finaleDoorInner(s) {
+    var cx = 647, f = s.flags, o = '';
+    o += '<ellipse cx="' + cx + '" cy="576" rx="122" ry="10" fill="#000" opacity=".38"/>';
+    if (f.doorIgnited) o += '<circle cx="' + cx + '" cy="420" r="150" fill="#ffd966" opacity=".16" filter="url(#blur14)"/>';
+    o += '<rect x="532" y="274" width="230" height="296" rx="4" fill="#3a6e8e" stroke="' + INK + '" stroke-width="4"/>';
+    o += '<rect x="542" y="284" width="103" height="280" fill="#23597e" stroke="#0e2c40" stroke-width="2.5"/><rect x="649" y="284" width="103" height="280" fill="#2a648a" stroke="#0e2c40" stroke-width="2.5"/>';
+    o += '<rect x="552" y="372" width="82" height="108" fill="none" stroke="#6fb2d4" stroke-width="2" opacity=".45"/><rect x="660" y="372" width="82" height="108" fill="none" stroke="#6fb2d4" stroke-width="2" opacity=".45"/>';
+    if (f.doorIgnited) {
+      o += '<rect x="528" y="270" width="238" height="302" fill="none" stroke="#ffd966" stroke-width="4" opacity=".85"/>';
+      o += '<path d="M560 480 C552 444 574 428 572 396 C590 418 604 438 598 480 Z" fill="#8fe8ff" stroke="#f0cf7c" stroke-width="2"/><path d="M696 480 C688 444 710 428 708 396 C726 418 740 438 734 480 Z" fill="#8fe8ff" stroke="#f0cf7c" stroke-width="2"/>' +
+        '<path d="M616 484 C608 446 634 424 647 378 C660 424 686 446 678 484 Z" fill="#e8fbff" stroke="#ffd966" stroke-width="2.5"/><path d="M632 484 C630 458 642 446 647 424 C652 446 664 458 662 484 Z" fill="#ffd966"/>';
+    }
+    // 门楣四相符号圆环（4 粒色灯随 flag 亮）
+    o += '<circle cx="' + cx + '" cy="314" r="26" fill="#10283a" stroke="' + BR + '" stroke-width="3"/>';
+    [[647, 300, '#eef4f2', f.memPlaced_sp], [661, 314, '#3b8fe8', f.bluePlaced], [647, 328, '#e6b94c', f.memPlaced_au], [633, 314, '#9b7bf0', f.memPlaced_su]].forEach(function (p) {
+      o += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="5.5" fill="' + p[2] + '" opacity="' + (p[3] ? '1' : '0.3') + '"/>';
     });
-    o += '<circle cx="' + cx + '" cy="' + cy + '" r="194" fill="#071523" stroke="#4d86a8" stroke-width="2"/>';
-    o += '<ellipse cx="' + cx + '" cy="' + cy + '" rx="150" ry="176" fill="#3b8fe8" opacity="' + (s.flags.bluePlaced ? 0.24 : 0.08) + '" filter="url(#blur14)"/>';
-    for (var i = 0; i < 12; i++) {
-      var a = i * 30 * Math.PI / 180;
-      o += '<circle cx="' + (cx + Math.cos(a) * 172).toFixed(1) + '" cy="' + (cy + Math.sin(a) * 172).toFixed(1) + '" r="3.5" fill="' + (i % 3 ? '#8fd0dc' : '#f0cf7c') + '" opacity=".7"/>';
-    }
-    o += '<ellipse cx="662" cy="604" rx="290" ry="28" fill="#1d3c54" stroke="#87622c" stroke-width="3"/>';
-    o += '<circle cx="662" cy="162" r="48" fill="#0e2233" stroke="#c99a4b" stroke-width="3"/>';
-    o += G.miniCubeAt(644, 148, 11, s.flags.memPlaced_sp ? '#eef4f2' : '#5d7684') + G.miniCubeAt(680, 148, 11, s.flags.memPlaced_su ? '#8a7fb0' : '#333044');
-    o += G.miniCubeAt(644, 180, 11, s.flags.memPlaced_au ? '#e6b94c' : '#6b582e') + G.miniCubeAt(680, 180, 11, s.flags.bluePlaced ? '#3b8fe8' : '#1d3d5c');
-    o += G.slotPed('A', 'slot_sp', '#eef4f2', s.flags.memPlaced_sp, 'mem_white', false);
-    o += G.slotPed('C', 'slot_su', '#b8c8dc', s.flags.memPlaced_su, 'mem_black', false);
-    var fo = Art.SP.puzzleStand(662, 316, 236, 270, '#3b8fe8', s.flags.bluePlaced);
-    fo += '<rect x="574" y="366" width="176" height="80" rx="6" fill="#0b1b28" stroke="#8fd0dc" stroke-width="2.5"/>';
-    fo += G.miniCubeAt(622, 398, 11, '#eef4f2') + G.miniCubeAt(646, 398, 11, '#5e5478') + G.miniCubeAt(670, 398, 11, '#e6b94c') + G.miniCubeAt(700, 398, 12, '#3b8fe8');
-    fo += '<circle cx="622" cy="502" r="20" fill="#3b8fe8" stroke="#d6f3ff" stroke-width="3"/><circle cx="702" cy="502" r="20" fill="#c99a4b" stroke="#fff0b8" stroke-width="3"/>';
-    fo += '<rect x="586" y="536" width="152" height="34" rx="4" fill="#142c3e" stroke="#4d86a8" stroke-width="1.5"/>';
-    o += G.HS('finale_door', fo, 'D');
-    o += G.slotPed('F', 'slot_au', '#e6b94c', s.flags.memPlaced_au, 'mem_gold', false);
-    o += G.slotPed('G', 'slot_blue', '#3b8fe8', s.flags.bluePlaced, 'blue_core', true);
+    // 三枚忆晶灯
+    [[599, '#eef4f2', f.memPlaced_sp], [647, '#7a6bb0', f.memPlaced_su], [695, '#e6b94c', f.memPlaced_au]].forEach(function (m) {
+      o += '<circle cx="' + m[0] + '" cy="358" r="11" fill="' + m[1] + '" opacity="' + (m[2] ? '.28' : '0') + '" filter="url(#blur6)"/><circle cx="' + m[0] + '" cy="358" r="7" fill="' + m[1] + '" opacity="' + (m[2] ? '1' : '0.3') + '" stroke="#0e2233" stroke-width="2"/>';
+    });
+    o += f.bluePlaced ? Art.cubeSVG(cx, 412, 40, '#3b8fe8', true) : '<rect x="625" y="390" width="44" height="44" fill="#12334d" stroke="#3b8fe8" stroke-width="2.5" stroke-dasharray="5 4"/>';
+    // 门前供阶（徽章 647,505 落在深色供垫上）
+    o += '<polygon points="538,494 756,494 766,514 528,514" fill="#5c93b2" stroke="#0d2233" stroke-width="3"/><rect x="528" y="514" width="238" height="50" fill="#234b66" stroke="#0d2233" stroke-width="3"/>';
+    o += '<ellipse cx="647" cy="505" rx="68" ry="9" fill="#0d2233"/>';
     return o;
+  }
+
+  // 特写柜（房间中统一画 rows:2 闭合柜，与 parts.length=2 对应）
+  function cabInner(color, topCol, extra) {
+    var o = SP.cabinet(821, 306, 176, 270, { rows: 2, col: color, top: topCol, openRow: -1 });
+    o += '<polygon points="815,298 1003,298 996,288 822,288" fill="#dff4fc" opacity=".75"/>';
+    return o + (extra || '');
+  }
+  function padlockMark() {
+    return '<g transform="translate(909,388)"><path d="M-10 -4 V-14 A10 10 0 0 1 10 -14 V-4" fill="none" stroke="#f0cf7c" stroke-width="5"/><rect x="-15" y="-4" width="30" height="26" rx="4" fill="url(#brassG)" stroke="#2b1e0e" stroke-width="2.5"/><circle cx="0" cy="7" r="3.5" fill="#2b1e0e"/></g>';
+  }
+
+  Art.SCENES.gate_n = function (s) {
+    var o = G.baseRoomA(101) + SP.rug(640, 622, 300, 20, '#1d4660');
+    o += hs('ped_sp', pedInner('A', [4, 1, 7], '#eef4f2', '#f4fbff', '白相', 'feather', !!s.flags.dl_w_code_sp_open), 'A');
+    o += hs('res_sp', resInner('B', '#dff6ff', '#ffffff', 'feather'), 'B');
+    o += hs('ped_su', pedInner('C', [6, 8, 2], '#9b7bf0', '#e8dcff', '黑相', 'mask', !!s.flags.dl_w_code_su_open), 'C');
+    o += hs('ped_au', pedInner('D', [9, 3, 5], '#e6b94c', '#ffe8a0', '金相', 'bell', !!s.flags.dl_w_code_au_open), 'D');
+    o += hs('res_su', resInner('E', '#7c68b8', '#d8c8ff', 'mask'), 'E');
+    o += hs('res_au', resInner('F', '#e6b94c', '#ffe8a0', 'bell'), 'F');
+    return o + G.lensOverlayCorners(s);
   };
 
   Art.SCENES.gate_s = function (s) {
-    var o = G.shell(103);
-    o += '<path d="M180 70 V290 M500 70 V290 M800 70 V290 M1100 70 V220" stroke="#4d86a8" stroke-width="2" opacity=".22"/>';
-    o += Art.SP.rug(640, 622, 340, 24, '#1c3b52') + G.snow(60, 606, 60) + G.snow(1220, 606, 60);
-    o += G.crystalRes('A', 'res_sp', '#dff4ff');
-    o += G.muralHS('B', 'mural_sp', 'spring', s.lensOn);
-    o += G.crystalRes('C', 'res_su', '#6b5e8f');
-    o += G.door('door_forge', 'D', 'flame', '#e8874a');
-    o += G.muralHS('E', 'mural_au', 'autumn', s.lensOn);
-    o += G.crystalRes('F', 'res_au', '#e6b94c');
-    o += G.door('door_observ', 'G', 'star', '#b8a4f0');
-    o += G.muralHS('H', 'mural_su', 'summer', s.lensOn);
-    return o;
+    var o = G.baseRoomA(102) + SP.rug(647, 622, 290, 20, '#1d4660');
+    o += hs('slot_blue', bluePedInner(!!s.flags.bluePlaced), 'A');
+    o += hs('slot_sp', memRecessInner('B', !!s.flags.memPlaced_sp, '#eef4f2', '#ffffff', '白', 'B'), 'B');
+    o += hs('slot_su', memRecessInner('C', !!s.flags.memPlaced_su, '#3c364d', '#cfe2ee', '黑', 'C'), 'C');
+    o += hs('finale_door', finaleDoorInner(s), 'D');
+    o += hs('slot_au', memRecessInner('E', !!s.flags.memPlaced_au, '#e6b94c', '#ffe8a0', '金', 'E'), 'E');
+    o += hs('cab_grav', cabInner('#7fa8bd', '#a8d0e2', ''), 'F');
+    return o + G.lensOverlayCorners(s);
+  };
+
+  Art.SCENES.gate_e = function (s) {
+    var o = G.baseRoomA(103);
+    o += SP.rug(560, 622, 280, 20, '#1d4660');
+    // A 冰蓝铁包木门通炉窟：铜牌「炉窟」+ 门缝暖橙火光
+    var d = '<ellipse cx="172" cy="584" rx="92" ry="7" fill="#000" opacity=".35"/>';
+    d += '<rect x="86" y="248" width="172" height="334" fill="#234c68" stroke="' + INK + '" stroke-width="4"/>';
+    d += '<polygon points="98,578 246,578 260,588 84,588" fill="#ff9a3c" opacity=".45"/>';
+    d += '<rect x="96" y="260" width="152" height="320" fill="#2e5f7e" stroke="#0e2636" stroke-width="3"/>';
+    d += '<rect x="96" y="320" width="152" height="14" fill="#647e8e" stroke="#14242e" stroke-width="2"/><rect x="96" y="512" width="152" height="14" fill="#647e8e" stroke="#14242e" stroke-width="2"/>';
+    d += '<rect x="163" y="260" width="18" height="320" fill="#ff8a2a" opacity=".22"/><rect x="169" y="260" width="6" height="320" fill="#ffb35c"/><rect x="100" y="575" width="144" height="5" fill="#ffb35c"/>';
+    d += Art.brassPlate(172, 272, 100, 28, '炉窟', 18) + Art.vicon('flame', 136, 414, 42);
+    d += '<circle cx="218" cy="428" r="12" fill="none" stroke="' + BR + '" stroke-width="4"/><circle cx="218" cy="416" r="4" fill="' + BR + '"/>';
+    o += hs('door_to_forge', d, 'A');
+    // B 目的地图标牌：小熔炉火苗 + 冰晶箭头
+    var pl = '<rect x="300" y="104" width="182" height="132" rx="8" fill="url(#brassG)" stroke="#2b1e0e" stroke-width="3.5"/><rect x="310" y="114" width="162" height="112" rx="5" fill="#173249"/>';
+    pl += '<polygon points="330,168 348,148 366,168 348,188" fill="#9fd8ee" stroke="#e8fbff" stroke-width="2"/>';
+    pl += '<path d="M374 168 H412 M402 158 L414 168 L402 178" stroke="#bfefff" stroke-width="4" fill="none" stroke-linecap="round"/>' + Art.vicon('flame', 446, 168, 48);
+    o += hs('hs_forge_plaque', pl, 'B');
+    o += hs('pz_rul', G.stand(s, 'wi_rule', 'C', '#8fd0dc', G.miniPl.wi_rule(s.flags.pzDone_wi_rule)), 'C');
+    o += hs('pz_sud', G.stand(s, 'wi_sudoku', 'D', '#3b8fe8', G.miniPl.wi_sudoku(s.flags.pzDone_wi_sudoku)), 'D');
+    o += hs('hs_frost_window', SP.window(909, { w: 156, top: 104, sill: 234, view: 'moon', glass: '#6ea8c4', far: '#2d6a88', near: '#1d4b66' }), 'E');
+    o += hs('cab_gate', cabInner('#8fb8c9', '#b5d6e4', ''), 'F');
+    return o + G.lensOverlayCorners(s);
   };
 
   Art.SCENES.gate_w = function (s) {
-    var o = G.shell(104);
-    o += G.auroraWin(914, 96, 128, 158, 14);
-    o += Art.SP.shelf(846, 300, 140, 'low', 21);
-    o += Art.SP.rug(360, 622, 220, 22, '#1c3b52') + G.snow(1200, 606, 64);
-    o += G.door('door_cube', 'A', 'cube', '#3b8fe8');
-    o += G.pageFrame('B', 'page_1', 1, true, !!s.flags.pg1);
-    o += G.keeper('C');
-    o += G.puzzleAt(s, 'D', 'wi_rule', '#8fd0dc',
-      '<polygon points="604,388 618,414 590,414" fill="none" stroke="#8fd0dc" stroke-width="2.5"/><rect x="634" y="389" width="24" height="24" fill="none" stroke="#f0cf7c" stroke-width="2.5"/><polygon points="690,390 712,390 718,414 684,414" fill="none" stroke="#8fd8ee" stroke-width="2.5"/>');
-    o += G.door('door_prism', 'G', 'tri', '#bd93f9');
-    return o;
-  };
-
-  // ---------------- grav 旋冰廊 ----------------
-  Art.SCENES.grav_n = function (s) {
-    var o = G.shell(201);
-    o += G.auroraWin(914, 96, 126, 158, 22);
-    o += G.icePillar(396, 316, 588, 84);
-    o += G.icePillar(614, 120, 262, 30) + G.icePillar(710, 120, 262, 30);
-    o += G.snow(70, 604, 60) + Art.SP.rug(662, 624, 240, 20, '#1d465c');
-    var runeStele = '<rect x="106" y="258" width="132" height="322" rx="10" fill="#2c536b" stroke="#0d1d2b" stroke-width="3.5"/><rect x="118" y="270" width="108" height="298" fill="none" stroke="#8fd0dc" stroke-width="2" opacity=".5"/>';
-    runeStele += G.symSvg('wave', 172, 330, 0.95) + G.symSvg('star', 172, 412, 0.95) + G.symSvg('moon', 172, 494, 0.95);
-    o += G.HS('grav_rune_col', runeStele, 'A');
-    var mz = '<rect x="302" y="100" width="188" height="168" rx="5" fill="#1a3244" stroke="#c99a4b" stroke-width="3"/><rect x="326" y="118" width="140" height="120" fill="#0d1f2e" stroke="#6fa2ba" stroke-width="2"/>';
-    for (var i = 1; i < 4; i++) mz += '<line x1="' + (326 + i * 35) + '" y1="118" x2="' + (326 + i * 35) + '" y2="238" stroke="#2d566e" stroke-width="2"/>';
-    mz += '<circle cx="343" cy="136" r="7" fill="#eef4f2"/><circle cx="448" cy="154" r="7" fill="#e6b94c"/><circle cx="361" cy="218" r="7" fill="#3b8fe8"/><circle cx="448" cy="220" r="6" fill="none" stroke="#8fd0dc" stroke-width="2"/><circle cx="343" cy="188" r="6" fill="none" stroke="#8fd0dc" stroke-width="2"/><circle cx="396" cy="170" r="6" fill="none" stroke="#8fd0dc" stroke-width="2"/>';
-    o += G.HS('grav_maze_clue', mz, 'B');
-    var rotScr = '<circle cx="662" cy="402" r="26" fill="none" stroke="#6fd8ea" stroke-width="3"/><circle cx="650" cy="394" r="4.5" fill="#eef4f2"/><circle cx="672" cy="396" r="4.5" fill="#e6b94c"/><circle cx="662" cy="414" r="4.5" fill="#3b8fe8"/>';
-    o += G.puzzleAt(s, 'D', 'wi_rotmaze', '#6fd8ea', rotScr);
-    o += G.HS('grav_valve', '<rect x="874" y="286" width="34" height="300" fill="#2c4659" stroke="#0d1d2b" stroke-width="3"/><rect x="866" y="336" width="50" height="12" fill="#87622c"/>' + Art.SP.valve(891, 436, 46, '#c99a4b'), 'F');
-    o += G.door('grav_door_gate', 'G', 'cube', '#e8f4f8');
-    return o;
-  };
-
-  Art.SCENES.grav_e = function (s) {
-    var o = G.shell(202);
-    o += G.icePillar(1022, 120, 588, 28);
-    o += '<rect x="1080" y="260" width="80" height="320" fill="none"/>';
-    var lan = '<rect x="156" y="320" width="32" height="260" fill="#28465b" stroke="#0d1d2b" stroke-width="3"/><path d="M132 316 L140 264 L204 264 L212 316 Z" fill="#183244" stroke="#c99a4b" stroke-width="3"/><polygon points="140,310 146,272 198,272 204,310" fill="#8fe8ff" opacity=".8"/><circle cx="172" cy="292" r="58" fill="#8fe8ff" opacity=".16" filter="url(#blur14)"/><rect x="126" y="574" width="92" height="14" fill="#3d637d" stroke="#0d1d2b" stroke-width="2"/>';
-    o += G.HS('grav_lantern', lan, 'A');
-    var lw = '<rect x="292" y="92" width="208" height="184" rx="8" fill="#2d556e" stroke="#9fd8ee" stroke-width="3"/><path d="M306 116 L340 104 M470 256 L492 232" stroke="#d8f6ff" stroke-width="2" opacity=".5"/>';
-    if (s.lensOn) {
-      lw += '<rect x="300" y="100" width="192" height="168" rx="6" fill="#0d2b3d" opacity=".72"/>';
-      lw += G.symSvg('star', 338, 168, 0.92) + G.symSvg('wave', 396, 168, 0.92) + G.symSvg('moon', 454, 168, 0.92);
-      lw += '<path d="M362 168 H374 M422 168 H434" stroke="#8fe8ff" stroke-width="3.5"/><polygon points="374,162 382,168 374,174" fill="#8fe8ff"/><polygon points="434,162 442,168 434,174" fill="#8fe8ff"/>';
-      lw += G.dots([1, 2, 3], 396, 236, '#bfefff');
-    } else {
-      lw += '<g filter="url(#blur6)" opacity=".4" stroke="#a8d8e8" stroke-width="4" fill="none"><path d="M322 164 l24 -14 m-18 24 l20 -8"/><path d="M382 172 q14 -16 28 0"/><path d="M440 156 a12 12 0 1 0 6 22"/></g>';
-    }
-    o += G.HS('lens_wall', lw, 'B');
-    o += G.boxProp('C', 'rune_box', s.flags.sl_aur_open, '#8fd0dc', G.symSvg('moon', 396, 496, 0.62) + G.symSvg('star', 360, 496, 0.42) + G.symSvg('wave', 434, 496, 0.42));
-    var ap = Art.SP.puzzleStand(662, 316, 236, 270, '#4ad6a4', false) + '<rect x="580" y="366" width="164" height="176" rx="8" fill="#0c2a36" stroke="#4ad6a4" stroke-width="2.5"/>';
-    ap += '<path d="M586 510 Q630 400 672 440 T738 392 L738 540 L586 540 Z" fill="#4ad6a4" opacity=".35"/><path d="M586 470 Q646 386 738 456 L738 480 Q650 414 586 492 Z" fill="#9b7bf0" opacity=".32"/>';
-    o += G.HS('grav_aurora_panel', ap, 'D');
-    o += G.door('grav_door_forge', 'G', 'flame', '#e8874a');
-    return o;
-  };
-
-  Art.SCENES.grav_s = function (s) {
-    var o = G.shell(203);
-    o += G.auroraWin(396, 310, 120, 140, 24) + G.icePillar(940, 110, 278, 44);
-    var pipe = '<rect x="136" y="240" width="72" height="344" fill="#34586e" stroke="#0d1d2b" stroke-width="3"/><rect x="128" y="286" width="88" height="14" fill="#87622c"/><circle cx="172" cy="388" r="28" fill="#e8f4f8" stroke="#3a2812" stroke-width="4"/><path d="M172 388 L184 374" stroke="#b83020" stroke-width="3.5"/>' + G.drawIcicles(130, 214, 580, 9);
-    o += G.HS('grav_frost_pipe', pipe, 'A');
-    o += G.pageFrame('B', 'page_2', 2, true, !!s.flags.pg2);
-    var ih = '';
-    for (var i = 0; i < 10; i++) {
-      var a = i * 36 * Math.PI / 180;
-      ih += '<line x1="' + (662 + Math.cos(a) * 102) + '" y1="' + (485 + Math.sin(a) * 42) + '" x2="' + (662 + Math.cos(a) * 126) + '" y2="' + (485 + Math.sin(a) * 54) + '" stroke="#9fd8ee" stroke-width="2.5" opacity=".7"/>';
-    }
-    ih += '<ellipse cx="662" cy="485" rx="106" ry="44" fill="#d8f2fc" stroke="#7fbcd6" stroke-width="3"/><ellipse cx="662" cy="485" rx="86" ry="32" fill="#061826"/>';
-    if (s.flags.fishedUp) ih += '<path d="M690 452 Q680 470 670 494" stroke="#d98b52" stroke-width="3" fill="none"/>';
-    ih += '<circle cx="752" cy="520" r="12" fill="none" stroke="#c99a4b" stroke-width="4"/>';
-    o += G.HS('ice_hole', ih, 'D');
-    o += G.barrelProp('F', 'grav_ice_barrel');
-    o += G.door('grav_door_cube', 'G', 'cube', '#3b8fe8');
-    return o;
-  };
-
-  Art.SCENES.grav_w = function (s) {
-    var o = G.shell(204);
-    o += G.icePillar(172, 120, 588, 96) + G.auroraWin(919, 96, 130, 158, 26);
-    o += G.snow(662, 604, 110) + Art.SP.pipes([[320, 296], [320, 560], [470, 560]], '#3a627a', 14);
-    var mp = '<rect x="296" y="100" width="200" height="168" rx="5" fill="#223d52" stroke="#c99a4b" stroke-width="3"/><rect x="310" y="114" width="172" height="140" fill="#d8e8ee"/><path d="M334 224 L380 180 L440 180 L460 138 M380 180 L380 134" stroke="#2b5a78" stroke-width="4" fill="none"/><circle cx="380" cy="180" r="7" fill="#3b8fe8"/><circle cx="460" cy="138" r="6" fill="#e6b94c"/><circle cx="334" cy="224" r="6" fill="#eef4f2"/>';
-    o += G.HS('grav_wall_map', mp, 'B');
-    var gr = '<polygon points="312,442 480,442 494,548 298,548" fill="#1a3346" stroke="#0d1d2b" stroke-width="4"/>';
+    var o = G.baseRoomA(104) + SP.rug(420, 622, 240, 18, '#1d4660');
+    // A 地面嵌地铁栅栏（透视铁栅格 + 下方黑洞）
+    var gr = '<polygon points="88,434 256,434 260,566 84,566" fill="#2b536e" stroke="' + INK + '" stroke-width="3.5"/>';
+    gr += '<polygon points="102,448 242,448 246,552 98,552" fill="#07131e" stroke="#10283a" stroke-width="3"/>';
     if (s.flags.grateOpen) {
-      gr += '<polygon points="316,450 476,450 488,540 304,540" fill="#050f18"/><polygon points="486,446 522,430 532,534 494,552" fill="#35566e" stroke="#0d1d2b" stroke-width="3"/>';
+      gr += '<polygon points="104,448 240,448 244,552 100,552" fill="#040b12"/><polygon points="102,448 242,448 236,424 108,424" fill="#355d78" stroke="' + INK + '" stroke-width="3"/>';
+      for (var k = 0; k < 4; k++) gr += '<line x1="' + (116 + k * 32) + '" y1="448" x2="' + (114 + k * 32) + '" y2="426" stroke="#6d8899" stroke-width="4"/>';
     } else {
-      for (var i = 0; i < 6; i++) gr += '<line x1="' + (322 + i * 28) + '" y1="446" x2="' + (314 + i * 30) + '" y2="544" stroke="#6e8796" stroke-width="7"/>';
-      gr += '<line x1="308" y1="476" x2="486" y2="476" stroke="#4c6675" stroke-width="6"/><line x1="306" y1="514" x2="490" y2="514" stroke="#4c6675" stroke-width="6"/>';
+      for (var i = 0; i < 6; i++) gr += '<line x1="' + (110 + i * 24) + '" y1="450" x2="' + (108 + i * 25) + '" y2="550" stroke="#7b98aa" stroke-width="6"/>';
+      gr += '<line x1="100" y1="476" x2="244" y2="476" stroke="#536f80" stroke-width="5"/><line x1="100" y1="510" x2="244" y2="510" stroke="#536f80" stroke-width="5"/><line x1="100" y1="538" x2="244" y2="538" stroke="#536f80" stroke-width="5"/>';
+      gr += '<circle cx="196" cy="524" r="5" fill="#f0cf7c" opacity=".8"/>';
     }
-    o += G.HS('grate', gr, 'C');
-    o += G.crateProp('F', 'grav_crate', '#3f4f5c');
-    o += G.door('grav_door_observ', 'G', 'star', '#b8a4f0');
-    return o;
+    o += hs('grate', gr, 'A');
+    // B 重力滚珠提示牌：三珠入洞几何图
+    var mz = '<rect x="298" y="104" width="186" height="136" rx="6" fill="url(#brassG)" stroke="#2b1e0e" stroke-width="3"/><rect x="308" y="114" width="166" height="116" rx="3" fill="#142c3e"/>';
+    mz += '<path d="M326 134 H456 M326 134 V166 H386 V198 M456 134 V178 H426 V204 M340 156 H430" fill="none" stroke="#4d86a8" stroke-width="4"/>';
+    mz += '<circle cx="336" cy="146" r="7" fill="#eef4f2"/><circle cx="420" cy="146" r="7" fill="#e6b94c"/><circle cx="354" cy="176" r="7" fill="#7fd8c8"/>';
+    mz += '<circle cx="340" cy="216" r="8" fill="none" stroke="#eef4f2" stroke-width="2"/><circle cx="390" cy="216" r="8" fill="none" stroke="#e6b94c" stroke-width="2"/><circle cx="440" cy="216" r="8" fill="none" stroke="#7fd8c8" stroke-width="2"/>';
+    o += hs('hs_maze_clue', mz, 'B');
+    o += hs('pz_rot', G.stand(s, 'wi_rotmaze', 'C', '#7fd8c8', G.miniPl.wi_rotmaze(s.flags.pzDone_wi_rotmaze)), 'C');
+    // D 蓝铜星柜：圆盘三位数字密码锁牌铜箱（非抽屉柜），开后暗舱 y 398..496
+    var sc = '<ellipse cx="647" cy="578" rx="104" ry="8" fill="#000" opacity=".35"/><rect x="547" y="300" width="200" height="272" rx="10" fill="#1e5578" stroke="' + BR + '" stroke-width="3.5"/>';
+    sc += '<rect x="559" y="312" width="176" height="248" rx="6" fill="none" stroke="#7fbcd6" stroke-width="1.6" opacity=".5"/>' + G.symSvg('star', 647, 330, 0.55);
+    if (s.flags.dl_w_code_bl_open) {
+      for (var j = 0; j < 3; j++) sc += '<rect x="' + (609 + j * 26) + '" y="356" width="24" height="26" rx="3" fill="#f2e4c4" stroke="#3a2812" stroke-width="2"/>' + Art.txt(621 + j * 26, 375, String([2, 6, 0][j]), 16, '#23190c', 'font-weight="bold"');
+      sc += '<rect x="587" y="398" width="120" height="98" rx="4" fill="#07131d" stroke="' + BR + '" stroke-width="3"/>';
+      sc += '<rect x="547" y="512" width="200" height="10" fill="#163c55"/>';
+    } else {
+      for (var k = 0; k < 3; k++) sc += '<rect x="' + (599 + k * 32) + '" y="362" width="28" height="32" rx="3" fill="#f2e4c4" stroke="#3a2812" stroke-width="2.5"/><line x1="' + (613 + k * 32) + '" y1="372" x2="' + (613 + k * 32) + '" y2="384" stroke="#8c6b35" stroke-width="3"/>';
+      sc += '<circle cx="647" cy="452" r="46" fill="url(#brassG)" stroke="#2b1e0e" stroke-width="3.5"/><circle cx="647" cy="452" r="30" fill="#1e5578" stroke="#3a2812" stroke-width="2.5"/><line x1="647" y1="452" x2="647" y2="428" stroke="#f0cf7c" stroke-width="4" stroke-linecap="round"/>';
+      sc += '<circle cx="647" cy="530" r="18" fill="#163c55" stroke="' + BR + '" stroke-width="3"/>';
+    }
+    o += hs('star_cab', sc, 'D');
+    o += hs('observ_260_plate', G.codePlate(909, 168, '260', '#3b8fe8', false), 'E');
+    o += hs('cab_frost_locker', cabInner('#5d7f94', '#7fa4ba', ''), 'F');
+    return o + G.lensOverlayCorners(s);
   };
 })(typeof window !== 'undefined' ? window : globalThis);

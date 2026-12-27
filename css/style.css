@@ -275,3 +275,63 @@ button { font-family: inherit; }
 .title-sub { letter-spacing: .24em; text-indent: .24em; font-size: clamp(18px, 3.1vmin, 32px); text-shadow: 0 2px 10px rgba(0,0,0,.95), 0 0 22px rgba(0,0,0,.8); }
 .title-tag { text-shadow: 0 2px 10px #000, 0 0 18px rgba(0,0,0,.85); }
 .title-foot { background: rgba(8, 11, 10, .7); padding: 7px 20px; border-radius: 20px; border: 1px solid rgba(201,151,74,.22); display: inline-block; max-width: 90vw; text-shadow: 0 1px 4px #000; }
+
+
+/* ---- 锈湖式特写层与向右箭头退出 ---- */
+#stage .scene-svg .cu-el > rect[pointer-events="all"] { pointer-events: all; }
+#stage .scene-svg .cu-el { cursor: pointer; }
+#stage .scene-svg .cu-el:hover [data-cu-face] > rect:first-child { filter: brightness(1.06); }
+@keyframes cuRattle { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-7px); } 40% { transform: translateX(7px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(4px); } }
+#stage [data-cu-face].cu-rattle { animation: cuRattle .34s ease; }
+#cu-back { position: absolute; left: 50%; bottom: calc(var(--u) * .9); transform: translateX(-50%); z-index: 32; width: calc(var(--u) * 6.4); height: calc(var(--u) * 4.8); border-radius: 10px; background: linear-gradient(#5a431f, #2b2010); border: 2px solid #e0b85a; box-shadow: 0 6px 24px rgba(0,0,0,.75), 0 0 18px rgba(240,205,126,.25); display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
+#cu-back:hover { background: linear-gradient(#765829, #3b2b15); border-color: #ffe39a; }
+#cu-back svg { width: 78%; height: 78%; display: block; }
+
+/* ---- 右侧竖向物品栏：每列 6 格，多列可折叠，右下角 ← 折叠钮 ---- */
+#game.ui-vert-inv #inv-wrap { left: auto; right: 0; top: 0; bottom: 0; width: auto; max-width: none; background: none; display: flex; flex-direction: column; align-items: flex-end; justify-content: flex-end; gap: 0; padding: 0 calc(var(--u) * .65) calc(var(--u) * 6.2) 0; pointer-events: none; }
+#game.ui-vert-inv #inventory { flex-direction: row-reverse; justify-content: flex-end; align-items: flex-start; gap: 0; pointer-events: none; min-height: 0; background: rgba(12, 13, 9, .72); border: 1px solid rgba(201,151,74,.28); border-radius: 8px; padding: calc(var(--u) * .35); }
+#game.ui-vert-inv #inventory.inv-empty-box { background: rgba(12, 13, 9, .3); border-color: transparent; padding: 0; }
+#game.ui-vert-inv .inv-col { display: flex; flex-direction: column; gap: calc(var(--u) * .3); margin-left: calc(var(--u) * .32); pointer-events: none; }
+#game.ui-vert-inv .inv-col:first-child { margin-left: 0; }
+#game.ui-vert-inv .inv-slot { pointer-events: auto; width: calc(var(--u) * 4.5); height: calc(var(--u) * 4.55); flex-shrink: 0; }
+#game.ui-vert-inv #inv-info { max-width: calc(var(--u) * 15); font-size: calc(var(--u) * 1.08); white-space: normal; text-align: right; line-height: 1.35; background: rgba(10,11,8,.78); border-radius: 5px; padding: 4px 8px; margin-top: calc(var(--u) * .45); text-shadow: 0 1px 3px #000; }
+#game.ui-vert-inv #inv-info:empty { display: none; }
+#inv-fold { position: absolute; right: calc(var(--u) * .65); bottom: calc(var(--u) * .85); z-index: 35; width: calc(var(--u) * 4.7); height: calc(var(--u) * 4.7); border-radius: 8px; background: linear-gradient(#2b3126, #161a13); border: 2px solid #b89a52; color: #f0dcaa; display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; box-shadow: 0 4px 18px rgba(0,0,0,.7); }
+#inv-fold:hover { border-color: #ffe39a; background: linear-gradient(#3c4535, #232b1d); }
+#inv-fold svg { width: 84%; height: 84%; display: block; }
+#inv-fold .inv-fold-badge { position: absolute; top: -10px; left: -12px; background: #b8862d; color: #161006; font-size: calc(var(--u) * 1.05); font-weight: bold; font-family: var(--font-num); border-radius: 10px; padding: 1px 7px; border: 2px solid #1b1408; line-height: 1.3; }
+
+/* 右侧竖背包模式下，右侧转身箭头固定在背包列上方的右上角（绝不与背包格重叠） */
+#game.ui-vert-inv #turn-right { top: calc(var(--u) * 8.4); bottom: auto; transform: none; height: calc(var(--u) * 5.8); width: calc(var(--u) * 4.2); right: calc(var(--u) * .65); font-size: calc(var(--u) * 3); }
+
+
+/* ---- 结局面板：固定画框高度 + 模式标签 + 亮暗按钮 ---- */
+.end-confirm-wrap { height: 530px; min-height: 530px; justify-content: flex-start; }
+.end-req-list { height: 204px; min-height: 204px; justify-content: flex-start; margin: 6px 0 4px; }
+.end-mode-tabs { display: flex; gap: 14px; justify-content: center; align-items: center; height: 40px; min-height: 40px; margin: 2px 0 4px; }
+.end-mode-tab { min-width: 118px; letter-spacing: .18em; }
+.end-mode-tab.active { background: #4a3618; border-color: #ffd966; color: #ffe8a8; box-shadow: 0 0 10px rgba(240,207,124,.22); }
+.end-confirm-note { height: 24px; min-height: 24px; font-size: 13px; color: #cbb685; line-height: 24px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 96%; }
+.end-btn-dim { opacity: .42; filter: saturate(.3); }
+.end-btn-lit { box-shadow: 0 0 16px rgba(240, 207, 124, .22); }
+.end-req-ic .end-lbl { font-size: 17px; color: #eadbb8; letter-spacing: .04em; }
+.end-req-ic .end-num { font-family: var(--font-num); font-size: 18px; color: #f0cf7c; margin-left: 10px; }
+
+/* 结局面板绝对固定像素外框，切标签/拦截提示零尺寸变化 */
+.modal-card.modal-confirmEnd { height: 648px; max-height: 96vh; }
+.end-confirm-wrap { height: 568px; min-height: 568px; }
+.end-confirm-head, .end-mode-tabs, .end-req-list, .end-confirm-note, .end-confirm-msg, .end-choice-btns { flex-shrink: 0 !important; }
+
+.modal-card.modal-confirmEnd { height: 656px; overflow: hidden; }
+.end-confirm-wrap { height: 560px; min-height: 560px; }
+
+
+/* 根除弹窗位移/重播：错误反馈改为纯边框红晕，绝不动 transform */
+.modal-card.shake { animation: none !important; transform: none !important; }
+.modal-card.no-anim { animation: none !important; }
+@keyframes borderFlashNoMove {
+  0%, 100% { box-shadow: 0 24px 70px rgba(0,0,0,.85), 0 0 0 0 rgba(232,90,60,0); border-color: #7a6238; }
+  50% { box-shadow: 0 24px 70px rgba(0,0,0,.85), 0 0 0 4px rgba(232,90,60,.75); border-color: #e85a3c; }
+}
+.modal-card.shake-flash { animation: borderFlashNoMove .32s ease !important; }
+.end-msg-bad { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: #eb9b82; letter-spacing: .06em; }
