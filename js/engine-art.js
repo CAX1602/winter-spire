@@ -188,7 +188,7 @@
   Art.iconStatusBar = function (innerSVG) { return '<div class="pz-icon-status">' + innerSVG + '</div>'; };
   Art.statusSvg = function (inner, w) { return '<svg viewBox="0 0 460 44" width="' + (w || 360) + '" height="32" xmlns="http://www.w3.org/2000/svg" style="display:block;margin:0 auto">' + inner + '</svg>'; };
 
-  Art.itemInner = function (id) { return (Art.ITEM_ICONS[id] || Art.ITEM_ICONS._default) ? Art.ITEM_ICONS[id] || Art.ITEM_ICONS._default() : ''; };
+  Art.itemInner = function (id) { var f = Art.ITEM_ICONS[id] || Art.ITEM_ICONS._default; if (typeof f === 'function') f = f(id); return typeof f === 'string' ? f : ''; };
   Art.itemIcon = function (id) { return Art.svgWrap('0 0 64 64', Art.itemInner(id), '', 'icon-svg'); };
   Art.itemLargeSVG = function (id) { return Art.svgWrap('0 0 64 64', Art.itemInner(id), '', 'inspect-svg'); };
 
@@ -303,5 +303,106 @@
       (desc ? '<p class="end-desc" style="text-align:center">' + Art.esc(desc) + '</p>' : '') +
       codeBlock + otherEndingNote +
       '<div class="end-btns"><button class="btn btn-primary" data-cine-back="1">回到门前</button>' + nextBtn + portalBtn + '<button class="btn" data-again="1">重新开始</button></div>';
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+
+/* ---------------- 锈湖式整屏特写渲染：整幅画面只有当前柜子 ---------------- */
+(function (root) {
+  var Art = root.Art;
+  function bobArrow(cx, cy) {
+    return '<g transform="translate(' + cx + ',' + (cy - 44) + ')"><g><animateTransform attributeName="transform" type="translate" values="0 -3;0 4;0 -3" dur="1.2s" repeatCount="indefinite"/><path d="M -10 -8 L 10 -8 L 0 6 Z" fill="#ffd966" stroke="#1a1207" stroke-width="2.5" stroke-linejoin="round"/></g></g>';
+  }
+  function pageIcon(x, y) {
+    return '<g transform="translate(' + (x - 28) + ',' + (y - 30) + ')"><rect x="2" y="2" width="52" height="62" rx="4" fill="#000" opacity=".3"/><rect width="52" height="62" rx="3" fill="#f1e6c6" stroke="#3b2b14" stroke-width="3"/><line x1="10" y1="16" x2="42" y2="16" stroke="#8a6b3a" stroke-width="3"/><path d="M 26 26 C 36 30 34 44 26 50 C 18 44 16 30 26 26 Z" fill="#5d7f70" stroke="#263b31" stroke-width="2"/><line x1="26" y1="26" x2="26" y2="50" stroke="#263b31" stroke-width="2"/></g>';
+  }
+  Art.closeUpScene = function (s, cuId) {
+    var RL = root.RL, z = (RL.ZOOMABLE || {})[cuId];
+    s = s || { flags: {} };
+    if (!z) return Art.svgWrap('0 0 1280 720', '<rect width="1280" height="720" fill="#1b241f"/>', '', 'scene-svg cu-svg');
+    var box = z.box || [360, 120, 560, 488], bx = box[0], by = box[1], bw = box[2], bh = box[3];
+    var cx = bx + bw / 2, legH = z.legH === undefined ? 46 : z.legH, floorY = Math.min(614, by + bh + legH), wall = z.wall || '#2d423b', col = z.color || '#d8d0bc';
+    var locked = !!(z.lockFlag && !s.flags[z.lockFlag]);
+    var o = '<defs>' +
+      '<linearGradient id="cuWallG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + Art.shade(wall, 1.22) + '"/><stop offset=".7" stop-color="' + wall + '"/><stop offset="1" stop-color="' + Art.shade(wall, 0.72) + '"/></linearGradient>' +
+      '<linearGradient id="cuBodyG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="' + Art.shade(col, 0.82) + '"/><stop offset=".25" stop-color="' + col + '"/><stop offset=".8" stop-color="' + col + '"/><stop offset="1" stop-color="' + Art.shade(col, 0.74) + '"/></linearGradient>' +
+      '</defs>' +
+      '<rect width="1280" height="720" fill="url(#cuWallG)"/>' +
+      '<rect x="0" y="' + (floorY - 12) + '" width="1280" height="14" fill="' + Art.shade(wall, 0.5) + '"/>' +
+      '<rect x="0" y="' + floorY + '" width="1280" height="' + (720 - floorY) + '" fill="' + Art.shade(wall, 0.42) + '"/>' +
+      '<circle cx="' + cx + '" cy="90" r="480" fill="url(#lampGlow)" opacity=".7"/>' +
+      // 背景墙面极淡护墙板线（非交互，远离可点区下方）
+      '<g stroke="' + Art.shade(wall, 0.78) + '" stroke-width="3" opacity=".35"><line x1="90" y1="80" x2="90" y2="' + (floorY - 20) + '"/><line x1="1190" y1="80" x2="1190" y2="' + (floorY - 20) + '"/></g>' +
+      '<ellipse cx="' + cx + '" cy="' + (floorY + 10) + '" rx="' + (bw * 0.62) + '" ry="15" fill="#000" opacity=".4"/>';
+    if (legH > 0) o += '<rect x="' + (bx + 20) + '" y="' + (by + bh - 2) + '" width="34" height="' + (floorY - by - bh + 2) + '" fill="' + Art.shade(col, 0.55) + '" stroke="#17110a" stroke-width="3"/><rect x="' + (bx + bw - 54) + '" y="' + (by + bh - 2) + '" width="34" height="' + (floorY - by - bh + 2) + '" fill="' + Art.shade(col, 0.55) + '" stroke="#17110a" stroke-width="3"/>';
+    // 柜体外框与顶冠
+    o += '<rect x="' + (bx - 16) + '" y="' + (by - 14) + '" width="' + (bw + 32) + '" height="20" rx="4" fill="' + Art.shade(col, 0.72) + '" stroke="#17110a" stroke-width="4"/>' +
+      '<rect x="' + bx + '" y="' + by + '" width="' + bw + '" height="' + bh + '" rx="4" fill="url(#cuBodyG)" stroke="#17110a" stroke-width="5"/>';
+    // 挂锁与锁扣（柜顶正上方醒目位置）
+    if (z.lockFlag || z.itemUnlock) {
+      var ly = by - 44;
+      o += '<rect x="' + (cx - 44) + '" y="' + (ly + 10) + '" width="88" height="44" rx="8" fill="' + Art.shade(col, 0.7) + '" stroke="#17110a" stroke-width="3"/>';
+      if (locked) {
+        o += '<g class="cu-el" data-cu-unlock="1">' +
+          '<path d="M -15 14 L -15 -2 A 15 15 0 0 1 15 -2 L 15 14" transform="translate(' + cx + ',' + (ly + 8) + ')" fill="none" stroke="url(#brassG)" stroke-width="8"/>' +
+          '<rect x="' + (cx - 24) + '" y="' + (ly + 18) + '" width="48" height="40" rx="6" fill="url(#brassG)" stroke="#1d1409" stroke-width="3"/>' +
+          '<circle cx="' + cx + '" cy="' + (ly + 36) + '" r="5" fill="#1d1409"/><rect x="' + (cx - 2) + '" y="' + (ly + 38) + '" width="4" height="11" fill="#1d1409"/>' +
+          '<rect x="' + (cx - 32) + '" y="' + (ly + 2) + '" width="64" height="66" fill="rgba(0,0,0,0)" pointer-events="all"/></g>';
+      } else {
+        o += '<g transform="translate(' + cx + ',' + (ly + 18) + ')" opacity=".8"><path d="M -15 14 L -15 -10 A 15 15 0 0 1 12 -14" fill="none" stroke="#8a7a50" stroke-width="6"/><rect x="-20" y="12" width="40" height="28" rx="5" fill="#8a7a50" stroke="#1d1409" stroke-width="2.5"/></g>';
+      }
+    }
+    z.parts.forEach(function (p) {
+      var r = p.rect, x = r[0], y = r[1], w = r[2], h = r[3], pcx = x + w / 2;
+      var isOpen = RL.cuIsOpen(s, cuId, p.key), isLk = RL.cuIsLocked(s, cuId, p.key);
+      if (!isOpen) {
+        o += '<g class="cu-el" data-cu-pull="' + p.key + '">' +
+          '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="#120d08" stroke="#17110a" stroke-width="3"/>';
+        o += '<g data-cu-face="' + p.key + '">' +
+          '<rect x="' + (x + 2) + '" y="' + (y + 2) + '" width="' + (w - 4) + '" height="' + (h - 4) + '" rx="4" fill="' + col + '" stroke="#22180e" stroke-width="3.5"/>' +
+          '<rect x="' + (x + 12) + '" y="' + (y + 10) + '" width="' + (w - 24) + '" height="' + (h - 24) + '" rx="3" fill="' + Art.shade(col, 0.94) + '" stroke="' + Art.shade(col, 0.65) + '" stroke-width="2.5"/>' +
+          '<rect x="' + (pcx - 34) + '" y="' + (y + h / 2 - 11) + '" width="68" height="22" rx="6" fill="url(#brassG)" stroke="#1d1409" stroke-width="2.5"/>' +
+          '<circle cx="' + pcx + '" cy="' + (y + h / 2) + '" r="10" fill="url(#brassG)" stroke="#1d1409" stroke-width="2.5"/>';
+        if (isLk) o += '<rect x="' + (pcx - 5) + '" y="' + (y + h / 2 - 4) + '" width="10" height="12" rx="2" fill="#1d1409"/>';
+        // 首次教学：手柄上方画脉动小手指图标（纯图形提示按住）
+        if (!s.flags.cuEverOpened && p.key === z.parts[0].key) {
+          o += '<g opacity=".85"><animate attributeName="opacity" values=".35;.95;.35" dur="1.5s" repeatCount="indefinite"/><circle cx="' + pcx + '" cy="' + (y + h / 2 - 38) + '" r="14" fill="#fff3c4" stroke="#8c6b35" stroke-width="2.5"/><path d="M ' + pcx + ' ' + (y + h / 2 - 46) + ' L ' + pcx + ' ' + (y + h / 2 - 30) + '" stroke="#4b3414" stroke-width="3.5" stroke-linecap="round"/></g>';
+        }
+        o += '</g>';
+        // 进度环（平时透明，按住时点亮）
+        var rr2 = 34, circ = (2 * Math.PI * rr2).toFixed(1);
+        o += '<circle data-cu-ring="' + p.key + '" cx="' + pcx + '" cy="' + (y + h / 2) + '" r="' + rr2 + '" fill="none" stroke="#ffd966" stroke-width="5" stroke-linecap="round" stroke-dasharray="' + circ + '" stroke-dashoffset="' + circ + '" opacity="0" transform="rotate(-90 ' + pcx + ' ' + (y + h / 2) + ')"/>';
+        o += '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="rgba(0,0,0,0)" pointer-events="all"/></g>';
+      } else {
+        // 已拉开：内部暗腔 + 拉出的抽屉前板/敞开的柜门
+        if (p.kind === 'door') {
+          o += '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="#17110b" stroke="#2b1e12" stroke-width="3"/>' +
+            '<polygon points="' + x + ',' + y + ' ' + (x - 44) + ',' + (y + 16) + ' ' + (x - 44) + ',' + (y + h - 16) + ' ' + x + ',' + (y + h) + '" fill="' + Art.shade(col, 0.8) + '" stroke="#22180e" stroke-width="3"/>' +
+            '<polygon points="' + (x + w) + ',' + y + ' ' + (x + w + 44) + ',' + (y + 16) + ' ' + (x + w + 44) + ',' + (y + h - 16) + ' ' + (x + w) + ',' + (y + h) + '" fill="' + Art.shade(col, 0.8) + '" stroke="#22180e" stroke-width="3"/>';
+        } else {
+          o += '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + (h - 8) + '" fill="#17110b" stroke="#2b1e12" stroke-width="3"/>' +
+            '<polygon points="' + x + ',' + (y + h - 18) + ' ' + (x + w) + ',' + (y + h - 18) + ' ' + (x + w + 22) + ',' + (y + h + 20) + ' ' + (x - 22) + ',' + (y + h + 20) + '" fill="' + Art.shade(col, 0.86) + '" stroke="#22180e" stroke-width="3"/>' +
+            '<rect x="' + (x - 22) + '" y="' + (y + h + 12) + '" width="' + (w + 44) + '" height="30" rx="4" fill="' + col + '" stroke="#22180e" stroke-width="3.5"/><rect x="' + (pcx - 28) + '" y="' + (y + h + 20) + '" width="56" height="14" rx="5" fill="url(#brassG)" stroke="#1d1409" stroke-width="2"/>';
+        }
+        var list = RL.cuPartContents ? RL.cuPartContents(s, cuId, p.key) : [];
+        if (list.length) {
+          list.forEach(function (c, i) {
+            var icx = x + w / 2 + (i - (list.length - 1) / 2) * 104, icy = y + (p.kind === 'door' ? h * 0.36 : 34);
+            o += '<g class="cu-el" data-cu-item="' + c.token + '" data-cu-part="' + p.key + '">';
+            if (c.kind === 'item') o += '<circle cx="' + icx + '" cy="' + icy + '" r="34" fill="#f0cf7c" opacity=".16"/>' + '<g transform="translate(' + icx + ',' + icy + ') scale(1.12) translate(-32,-32)">' + Art.itemInner(c.id) + '</g>';
+            else o += pageIcon(icx, icy);
+            o += bobArrow(icx, icy) + '<rect x="' + (icx - 44) + '" y="' + (icy - 38) + '" width="88" height="78" fill="rgba(0,0,0,0)" pointer-events="all"/></g>';
+          });
+        } else {
+          // 空抽屉：蛛网、灰尘、刻痕/飞蛾，明确表示「这里就是空的」
+          o += '<g opacity=".55" stroke="#cbbd9c" stroke-width="1.6" fill="none"><path d="M ' + (x + 6) + ' ' + (y + 4) + ' L ' + (x + 46) + ' ' + (y + 4) + ' M ' + (x + 6) + ' ' + (y + 4) + ' L ' + (x + 6) + ' ' + (y + 38) + ' M ' + (x + 6) + ' ' + (y + 4) + ' Q ' + (x + 22) + ' ' + (y + 14) + ' ' + (x + 26) + ' ' + (y + 30) + '"/></g>' +
+            '<ellipse cx="' + pcx + '" cy="' + (y + 46) + '" rx="' + (w * 0.3) + '" ry="7" fill="#6d6049" opacity=".28"/>';
+          // 飞蛾/空尘小图标（静态纯图形暗示“空的”）
+          o += '<g transform="translate(' + pcx + ',' + (y + 32) + ')" opacity=".65" fill="#a99b7d" stroke="#2b2419" stroke-width="1.5"><polygon points="0,0 -18,-10 -16,8"/><polygon points="0,0 18,-10 16,8"/></g>';
+        }
+      }
+    });
+    o += '<g pointer-events="none"><rect width="1280" height="720" fill="url(#vig)" opacity=".55"/></g>';
+    return Art.svgWrap('0 0 1280 720', o, '', 'scene-svg cu-svg');
   };
 })(typeof window !== 'undefined' ? window : globalThis);
