@@ -212,8 +212,20 @@
         }
         // 内墙（盘坐标系）
         o += '<g stroke-linecap="round">';
+        var _segSeen = {};
         WALL_LIST.forEach(function (w) {
-          var x1 = (w[1] - 3) * S, y1 = (w[0] - 3) * S, x2 = (w[3] - 3) * S, y2 = (w[2] - 3) * S;
+          // w = [r1, c1, r2, c2] 是两个相邻格坐标，墙画在它们的公共边界上（必须与 WALLS/RAY 碰撞逻辑完全一致）
+          var x1, y1, x2, y2;
+          if (w[0] !== w[2]) {
+            var rr = Math.max(w[0], w[2]), cc = Math.min(w[1], w[3]);
+            x1 = (cc - 3) * S; x2 = (cc - 2) * S; y1 = y2 = (rr - 3) * S;
+          } else {
+            var cc2 = Math.max(w[1], w[3]), rr2 = Math.min(w[0], w[2]);
+            x1 = x2 = (cc2 - 3) * S; y1 = (rr2 - 3) * S; y2 = (rr2 - 2) * S;
+          }
+          var segKey = Math.min(x1, x2) + ',' + Math.min(y1, y2) + '-' + Math.max(x1, x2) + ',' + Math.max(y1, y2);
+          if (_segSeen[segKey]) return;
+          _segSeen[segKey] = 1;
           o += '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="#1a1207" stroke-width="10"/>' +
             '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="#c99a4b" stroke-width="6.5"/>';
         });
