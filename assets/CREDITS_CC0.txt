@@ -1,0 +1,33 @@
+《湖之四相》拟音音效素材来源与授权说明（Creative Commons Zero, CC0）
+==============================================================
+
+本目录 js/phase-audio-data.js 内嵌的 25 个拟音采样均来自 Kenney 官方音效包，授权为 Creative Commons Zero (CC0)（公有领域，允许个人与商业使用、修改与再分发，无需署名）：
+- Interface Sounds（Kenney Interface Sounds 1.0）
+- RPG Audio（Kenney RPG Audio）
+- Impact Sounds（Kenney Impact Sounds 1.0）
+
+官方来源页面：https://kenney.nl/assets/interface-sounds 、 https://kenney.nl/assets/rpg-audio 、 https://kenney.nl/assets/impact-sounds
+CC0 1.0 法律文本：https://creativecommons.org/publicdomain/zero/1.0/
+
+内嵌原始采样键名与来源映射：
+step1/2/3 -> Impact Sounds (footstep_wood_000..002.ogg)
+drawerOpen1/2 -> RPG Audio (doorOpen_1/2.ogg)
+drawerClose -> RPG Audio (doorClose_1.ogg)
+creak1/2 -> RPG Audio (creak1/2.ogg)
+latch -> RPG Audio (metalLatch.ogg)
+metalTick -> RPG Audio (metalClick.ogg)
+woodLight/Med/Heavy -> Impact Sounds (impactWood_light/medium/heavy_000.ogg)
+metalMed -> Impact Sounds (impactMetal_medium_001.ogg)
+glass -> Impact Sounds (impactGlass_light_001.ogg)
+bell -> Impact Sounds (impactBell_heavy_001.ogg)
+paper1/2 -> RPG Audio (bookFlip1/2.ogg)
+bookClose -> RPG Audio (bookClose.ogg)
+cloth1 -> RPG Audio (cloth1.ogg)
+leather -> RPG Audio (dropLeather.ogg)
+handle -> RPG Audio (handleSmallLeather.ogg)
+bong -> Interface Sounds (bong_001.ogg)
+scratch -> Interface Sounds (scratch_001.ogg)
+switch -> Interface Sounds (switch_002.ogg)
+
+背景环境 drone 与稀疏八音盒泛音为 Web Audio API 实时程序合成，无任何外部录音。
+手绘房间底图为本项目使用 ImageGen 按原版布局原创重绘的静态画稿，与状态叠层代码配合呈现。
