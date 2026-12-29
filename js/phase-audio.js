@@ -1,16 +1,16 @@
 /* 《湖之四相》通用音频层（四部共用）：真实 CC0 拟音（内嵌 base64 → Web Audio，file:// 零 fetch）+ 已调低的柔和环境底音 + 稀疏小调八音盒泛音 + 长按木抽屉摩擦实时声 */
 (function (root) {
   'use strict';
-  var SAMPLES = (function () { try { return SFX_B64; } catch (e) { return root.SFX_B64 || {}; } })();
+  function getSamples() { try { if (typeof SFX_B64 !== 'undefined' && SFX_B64) return SFX_B64; } catch (e) {} return root.SFX_B64 || {}; }
   if (typeof document === 'undefined' || typeof window === 'undefined') {
-    root.AVA = { isRunning: function () { return false; }, setMuted: function () {}, getMuted: function () { return false; }, decodedCount: function () { return 0; }, totalSamples: function () { return Object.keys(SAMPLES).length; }, ctxState: function () { return 'node'; } };
+    root.AVA = { isRunning: function () { return false; }, setMuted: function () {}, getMuted: function () { return false; }, decodedCount: function () { return 0; }, totalSamples: function () { return Object.keys(getSamples()).length; }, ctxState: function () { return 'node'; } };
     return;
   }
 
   var ctx = null, master = null, sfxBus = null, musicBus = null, verb = null;
   var buffers = {}, decoded = 0, decodeFailed = 0;
   var muted = false, onMuteChange = null;
-  var pinkBuf = null;
+  var pinkBuf = null, decodedStarted = false;
   var drone = null, motifTimer = null, rub = null;
   var lastT = {}, prev = null;
 
@@ -48,14 +48,21 @@
       var send = ctx.createGain(); send.gain.value = 0.15; sfxBus.connect(send); send.connect(verb);
       pinkBuf = makeNoiseBuf(3.0);
       startDrone();
-      decodeAll();
+      maybeDecodeAll();
     }
     if (ctx.state === 'suspended') ctx.resume();
     return ctx;
   }
 
-  function decodeAll() {
-    Object.keys(SAMPLES).forEach(function (k) {
+  function maybeDecodeAll() {
+    if (decodedStarted || !ctx) return;
+    var map = getSamples(), keys = Object.keys(map || {});
+    if (!keys.length) return;
+    decodedStarted = true;
+    decodeMap(map, keys);
+  }
+  function decodeMap(SAMPLES, keys) {
+    keys.forEach(function (k) {
       try {
         var bin = atob(SAMPLES[k].split(',')[1]), ab = new Uint8Array(bin.length);
         for (var i = 0; i < bin.length; i++) ab[i] = bin.charCodeAt(i);
@@ -301,6 +308,14 @@
     window.addEventListener('mouseup', function () { if (rub) stopRub(false); }, true);
     window.addEventListener('blur', function () { if (rub) stopRub(false); }, true);
     setInterval(poll, 65);
+    setInterval(maybeDecodeAll, 500);
+    if (!Object.keys(getSamples()).length && !document.querySelector('script[data-av-data]')) {
+      var sc = document.createElement('script');
+      sc.src = 'js/phase-audio-data.js';
+      sc.async = true;
+      sc.setAttribute('data-av-data', '1');
+      (document.head || document.body).appendChild(sc);
+    }
   }
 
   root.AVA = {
@@ -317,7 +332,7 @@
     ctxState: function () { return ctx ? ctx.state : 'none'; },
     decodedCount: function () { return decoded; },
     decodeFailed: function () { return decodeFailed; },
-    totalSamples: function () { return Object.keys(SAMPLES).length; },
+    totalSamples: function () { return Object.keys(getSamples()).length; },
     isRubbing: function () { return !!rub; },
     debugDrone: function () { return drone ? { gain: drone.g.gain.value, root: drone.o1.frequency.value, windGain: 0.016 } : null; },
     play: play
