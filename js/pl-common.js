@@ -77,7 +77,7 @@
       return o + '</g>';
     },
     dotsSVG: function (n, cx, cy) {
-      if (!n || n <= 0) return '<circle cx="' + cx + '" cy="' + cy + '" r="10" fill="none" stroke="#cbbd9c" stroke-width="2.5" stroke-dasharray="3 2.5"/>';
+      if (!n || n <= 0) return Art.txt(cx, cy + 12, '0', 36, '#f0cf7c', 'font-weight="bold" paint-order="stroke" stroke="#2b1e0d" stroke-width="4"');
       var o = '', perRow = Math.min(5, Math.max(3, Math.ceil(Math.sqrt(n * 1.5)))), r = 5.5;
       var rows = Math.ceil(n / perRow);
       for (var i = 0; i < n; i++) {
